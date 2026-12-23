@@ -33,7 +33,7 @@ inline vec3 operator*(const double k, const vec3& v) {
 }
 
 inline vec3 operator*(const vec3& v, const double k) {
-	return vec3(k * v.x, k * v.y, k * v.z);
+	return vec3(v.x * k, v.y * k, v.z * k);
 }
 
 inline double dot(const vec3& v1, const vec3& v2) {
@@ -45,5 +45,6 @@ inline double length(const vec3& v) {
 }
 
 inline vec3 normalize(const vec3& v) {
-	return vec3(v.x / length(v), v.y / length(v), v.z / length(v));
+	double l = length(v);
+	return vec3(v.x / l, v.y / l, v.z / l);
 }
