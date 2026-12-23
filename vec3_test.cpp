@@ -4,5 +4,5 @@
 int main()
 {
 	vec3 defaults;
-	printf("x = %d, y = %d, z = %d", defaults.x, defaults.y, defaults.z);
+	printf("x = %lf, y = %lf, z = %lf\n", defaults.x, defaults.y, defaults.z);
 }
