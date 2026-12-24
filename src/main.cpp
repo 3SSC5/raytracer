@@ -1,5 +1,6 @@
 #include <fstream>
 #include <iostream>
+#include <cmath>
 #include "ray.hpp"
 #define MAX_VALUE 255
 #define WIDTH 256
@@ -14,7 +15,7 @@ vec3 ray_color(const ray& rayc) {
 }
 
 int main() {
-    const vec3 camera(0,0,-1);
+    const vec3 camera(0,0,0);
     std::ofstream file("sky.ppm");
     
     if(!file.is_open()) {
@@ -37,8 +38,9 @@ int main() {
             const vec3 windowPos(x_window, y_window, z_window);
             const ray casted(camera, windowPos - camera);
             vec3 color = ray_color(casted);
+            color = color * MAX_VALUE;
 
-            file << color.x << " " << color.y << " " << color.z;
+            file << static_cast<int>(color.x) << " " << static_cast<int>(color.y) << " " << static_cast<int>(color.z) << " ";
         }
 
         file << "\n";
