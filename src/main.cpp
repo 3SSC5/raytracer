@@ -3,6 +3,8 @@
 #include <vector>
 #include <cmath>
 #include <limits>
+#include <algorithm>
+
 #include "ray.hpp"
 #include "triangle.hpp"
 
@@ -10,7 +12,7 @@
 #define WIDTH 256
 #define HEIGHT 256
 
-vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles) {
+vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, vec3& L) {
     hit_record record;
     record.t = std::numeric_limits<double>::max();
 
@@ -22,8 +24,11 @@ vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles) {
         }
     }
 
+    double brightness = std::max(0.0, dot(record.normal, L));
+    vec3 color(1, 1, 1);
+
     if (record.hit) {
-        return vec3(1 - record.u - record.w, record.u, record.w);
+        return brightness * color;
     }
 
     double percentBlue = std::pow((rayc.dir().y + 1) / 2.0, 2.0);
@@ -42,8 +47,10 @@ int main() {
     Triangle triangle1(A1, B1, C1);
     std::vector<Triangle> triangles;
 
-    triangles.push_back(Triangle(vec3(-3, -2, -5), vec3(3, -2, -5), vec3(0, 3, -5)));
-    triangles.push_back(triangle1);
+    vec3 L = normalize(vec3(1, 1, 2));
+
+    triangles.push_back(Triangle(vec3(-1, -1, -4), vec3(0, -1, -3), vec3(0, 1, -3)));
+    triangles.push_back(Triangle(vec3(0, -1, -3), vec3(1, -1, -4), vec3(0, 1, -3)));
     
     std::ofstream file("sky.ppm");
     
@@ -66,7 +73,7 @@ int main() {
 
             const vec3 windowPos(x_window, y_window, z_window);
             const ray casted(camera, windowPos - camera);
-            vec3 color = ray_color(casted, triangles);
+            vec3 color = ray_color(casted, triangles, L);
             color = color * MAX_VALUE;
 
             file << static_cast<int>(color.x) << " " << static_cast<int>(color.y) << " " << static_cast<int>(color.z) << " ";
