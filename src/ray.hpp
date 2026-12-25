@@ -17,5 +17,4 @@ class ray
     vec3 at(double t) const {
         return (origin + (t * direction));
     }
-
 };
