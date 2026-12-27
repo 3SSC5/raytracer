@@ -2,53 +2,63 @@
 
 #include "vec3.hpp"
 #include "ray.hpp"
+#include <cmath>
 
-// Result of testing a ray against a triangle.
+// What a ray hit, if anything.
 struct hit_record {
     bool hit = false;
-    double t = 0.0;  // distance along the ray to the hit point
-    vec3 normal;     // unit normal of the triangle that was hit
-    double u = 0.0;  // barycentric weight of corner B
-    double w = 0.0;  // barycentric weight of corner C
+    double t = 0.0;     // distance along the ray
+    vec3 normal;        // unit normal of the triangle
+    double u = 0.0;     // barycentric weight of corner B
+    double w = 0.0;     // barycentric weight of corner C
 };
 
+// A triangle with corners A, B, C. Corners listed counter-clockwise (as seen
+// from the front) give a normal that points out of the front face.
 class Triangle {
+    private:
+        vec3 A;
+        vec3 B;
+        vec3 C;
+
     public:
         Triangle(const vec3& a, const vec3& b, const vec3& c) : A {a}, B {b}, C {c} {}
 
+        // Tests the ray against the triangle. Only hits on the front face count.
         hit_record hit(const ray& casted) const {
-            const double EPSILON = 1e-9;
-
             hit_record output;
             vec3 e1 = B - A;
             vec3 e2 = C - A;
             vec3 N = cross(e1, e2);
 
-            // Backface culling: skip triangles that face away from the ray
-            // (or are edge-on to it).
-            if (dot(N, casted.dir()) > -EPSILON) {
+            // Backface culling: if the ray isn't heading against the normal, it is
+            // hitting the back face or running parallel to the plane. Skipping that
+            // also avoids dividing by a value near zero below.
+            if (dot(N, casted.dir()) > -1e-9) {
                 return output;
             }
 
-            // Where the ray meets the triangle's plane.
+            // Every point X on the plane has (X - A) . N = 0. Putting the ray
+            // X = O + tD into that and solving gives t = ((A - O) . N) / (D . N).
             output.t = dot(A - casted.origin, N) / dot(casted.dir(), N);
 
-            if (output.t < EPSILON) {
-                return output;  // plane is behind the camera
+            // The plane is behind the ray's origin (or the origin is on it).
+            if (output.t < 1e-9) {
+                return output;
             }
 
-            // Barycentric coordinates of the hit point. It is inside the
-            // triangle only if all three weights (u, w, 1 - u - w) are >= 0.
             vec3 P = casted.at(output.t);
 
+            // Barycentric weights: P = A + u * e1 + w * e2. Each cross product is
+            // a sub-triangle's area times its normal, so dividing by N . N gives
+            // that area as a share of the whole triangle.
             output.u = dot(cross(P - A, e2), N) / dot(N, N);
             output.w = dot(cross(e1, P - A), N) / dot(N, N);
 
-            bool outside = output.u < -EPSILON
-                        || output.w < -EPSILON
-                        || output.u + output.w > 1.0 + EPSILON;
-
-            if (outside) {
+            // P is inside when u, w and 1 - u - w are all non-negative. The small
+            // tolerance lets points exactly on an edge count, so there are no
+            // cracks between neighbouring triangles.
+            if (output.u < -1e-9 || output.w < -1e-9 || output.u + output.w > 1.0 + 1e-9) {
                 return output;
             }
 
@@ -57,9 +67,4 @@ class Triangle {
 
             return output;
         }
-
-    private:
-        vec3 A;
-        vec3 B;
-        vec3 C;
 };

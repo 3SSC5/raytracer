@@ -1,11 +1,10 @@
-#include <SDL2/SDL.h>
-
-#include <fstream>
 #include <iostream>
 #include <string>
+#include <SDL2/SDL.h>
 #include <vector>
+#include <fstream>
 
-// Opens a plain-text (P3) PPM image in a window. Usage: ./viewer image.ppm
+// Shows a plain-text (P3) PPM image in a window. Usage: ./viewer image.ppm
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         std::cerr << "Usage: ./viewer image.ppm\n";
@@ -19,7 +18,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Read the header.
     std::string magic;
     int width, height, maxval;
 
@@ -30,7 +28,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Read the pixels as packed RGB bytes, 3 per pixel.
+    // Pixels packed as R, G, B bytes, matching SDL_PIXELFORMAT_RGB24 below.
     std::vector<Uint8> framebuffer(width * height * 3);
 
     for (int i = 0; i < width * height; i++) {
@@ -47,7 +45,6 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Set up SDL. Each step that fails cleans up the steps before it.
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         std::cerr << "SDL failed to initialise: " << SDL_GetError() << "\n";
         return 1;
@@ -85,12 +82,11 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Copy the image into the texture once, then redraw it until the window
-    // is closed.
-    SDL_UpdateTexture(texture, nullptr, framebuffer.data(), width * 3);
-
     bool running = true;
     SDL_Event event;
+
+    // The image never changes, so upload it once. Each row is width * 3 bytes.
+    SDL_UpdateTexture(texture, nullptr, framebuffer.data(), width * 3);
 
     while (running) {
         while (SDL_PollEvent(&event)) {
