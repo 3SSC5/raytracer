@@ -4,6 +4,7 @@
 #include <vector>
 #include <fstream>
 
+// Shows a plain-text (P3) PPM image in a window. Usage: ./viewer image.ppm
 int main(int argc, char* argv[]) {
     std::ifstream file(argv[1]);
 
@@ -22,6 +23,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // Pixels packed as R, G, B bytes, matching SDL_PIXELFORMAT_RGB24 below.
     std::vector<Uint8> framebuffer(width * height * 3);
 
     for (int i = 0; i < width * height; i++) {
@@ -78,6 +80,7 @@ int main(int argc, char* argv[]) {
     bool running = true;
     SDL_Event event;
 
+    // The image never changes, so upload it once. Each row is width * 3 bytes.
     SDL_UpdateTexture(texture, nullptr, framebuffer.data(), width * 3);
 
     while (running) {

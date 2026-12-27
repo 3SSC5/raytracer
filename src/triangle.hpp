@@ -4,14 +4,17 @@
 #include "ray.hpp"
 #include <cmath>
 
+// What a ray hit, if anything.
 struct hit_record {
     bool hit = false;
-    double t = 0.0;
-    vec3 normal;
-    double u = 0.0;
-    double w = 0.0;
+    double t = 0.0;     // distance along the ray
+    vec3 normal;        // unit normal of the triangle
+    double u = 0.0;     // barycentric weight of corner B
+    double w = 0.0;     // barycentric weight of corner C
 };
 
+// A triangle with corners A, B, C. Corners listed counter-clockwise (as seen
+// from the front) give a normal that points out of the front face.
 class Triangle {
     private:
         vec3 A;
@@ -21,27 +24,40 @@ class Triangle {
     public:
         Triangle(const vec3& a, const vec3& b, const vec3& c) : A {a}, B {b}, C {c} {}
 
+        // Tests the ray against the triangle. Only hits on the front face count.
         hit_record hit(const ray& casted) const {
             hit_record output;
             vec3 e1 = B - A;
             vec3 e2 = C - A;
             vec3 N = cross(e1, e2);
 
+            // Backface culling: if the ray isn't heading against the normal, it is
+            // hitting the back face or running parallel to the plane. Skipping that
+            // also avoids dividing by a value near zero below.
             if (dot(N, casted.dir()) > -1e-9) {
                 return output;
             }
 
+            // Every point X on the plane has (X - A) . N = 0. Putting the ray
+            // X = O + tD into that and solving gives t = ((A - O) . N) / (D . N).
             output.t = dot(A - casted.origin, N) / dot(casted.dir(), N);
 
+            // The plane is behind the ray's origin (or the origin is on it).
             if (output.t < 1e-9) {
                 return output;
             }
 
             vec3 P = casted.at(output.t);
 
+            // Barycentric weights: P = A + u * e1 + w * e2. Each cross product is
+            // a sub-triangle's area times its normal, so dividing by N . N gives
+            // that area as a share of the whole triangle.
             output.u = dot(cross(P - A, e2), N) / dot(N, N);
             output.w = dot(cross(e1, P - A), N) / dot(N, N);
 
+            // P is inside when u, w and 1 - u - w are all non-negative. The small
+            // tolerance lets points exactly on an edge count, so there are no
+            // cracks between neighbouring triangles.
             if (output.u < -1e-9 || output.w < -1e-9 || output.u + output.w > 1.0 + 1e-9) {
                 return output;
             }

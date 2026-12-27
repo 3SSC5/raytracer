@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+// A 3D vector. Used for points, directions and RGB colours (x, y, z = r, g, b).
 class vec3 {
     public:
         double x;

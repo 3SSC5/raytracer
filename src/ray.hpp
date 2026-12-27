@@ -2,8 +2,10 @@
 
 #include "vec3.hpp"
 
+// A ray P(t) = origin + t * direction, where t is the distance along it.
 class ray {
     private:
+        // Kept private so it stays unit length; that is what makes t a real distance.
         vec3 direction;
 
     public:

@@ -5,6 +5,8 @@
 #define WIDTH 256
 #define HEIGHT 256
 
+// Writes gradient.ppm (red increases downwards, blue to the right) to check
+// the PPM format and the viewer.
 int main() {
     std::ofstream file("gradient.ppm"); // making the file containing gradient
 

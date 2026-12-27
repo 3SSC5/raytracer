@@ -1,6 +1,7 @@
 #include "vec3.hpp"
 #include <iostream>
 
+// Prints some vec3 results to check by eye.
 int main() {
     vec3 defaults;
     vec3 filled(1.2, 3.8, 0.8);
