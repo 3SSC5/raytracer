@@ -1,7 +1,7 @@
 # raytracer
 # Raytracer
 
-A ray tracer written from scratch in C++17. It loads 3D models from OBJ files and renders them with no graphics engine and no maths library.
+A ray tracer written from scratch in C++17. It loads 3D models from OBJ files and renders them using only the C++ standard library, with hand-written vector maths and no graphics engine.
 
 ![A teapot on a stepped stand, rendered by this ray tracer](docs/teapot.png)
 
