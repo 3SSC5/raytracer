@@ -27,7 +27,7 @@ class Triangle {
         vec3 e2 = C - A;
         vec3 N = cross(e1, e2);
 
-        if (std::fabs(dot(N, casted.dir())) < 1e-9) {
+        if (dot(N, casted.dir()) > -1e-9) {
             return output;
         }
 
@@ -42,7 +42,7 @@ class Triangle {
         output.u = dot(cross(P - A, e2), N) / dot(N, N);
         output.w = dot(cross(e1, P - A), N) / dot(N, N);
 
-        if (output.u < 0.0 || output.w < 0.0 || output.u + output.w > 1.0) {
+        if (output.u < -1e-9 || output.w < -1e-9 || output.u + output.w > 1.0 + 1e-9) {
             return output;
         }
 

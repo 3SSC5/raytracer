@@ -7,20 +7,29 @@
 
 #include "ray.hpp"
 #include "triangle.hpp"
+#include "objLoader.hpp"
 
 #define MAX_VALUE 255
-#define WIDTH 256
-#define HEIGHT 256
+#define WIDTH 1280
+#define HEIGHT 720
 
-vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, vec3& L) {
+vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, const vec3& L) {
     hit_record record;
     record.t = std::numeric_limits<double>::max();
 
     for (const Triangle& tri : triangles ) {
         hit_record temp = tri.hit(rayc);
 
-        if (temp.hit && temp.t < record.t) {
-            record = temp;
+        const double eps = 1e-9;
+
+        if (temp.hit) {
+            bool closer = temp.t < record.t - eps;
+            bool tied = std::fabs(temp.t - record.t) <= eps;
+            bool facesMore = dot(temp.normal, rayc.dir()) < dot(record.normal, rayc.dir()) - eps;
+
+            if (closer || (tied && facesMore)) {
+                record = temp;
+            }
         }
     }
 
@@ -38,20 +47,18 @@ vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, vec3& L)
     return ((1.0 - percentBlue) * white) + (percentBlue * lightBlue);
 }
 
-int main() {
-    const vec3 camera(0,0,0);
-    vec3 A1(-1, -1, -3);
-    vec3 B1(1, -1, -3);
-    vec3 C1(0, 1, -3);
+int main(int argc, char* argv[]) {
+    const vec3 camera(1.5, 1.5, 5);
+    vec3 L = normalize(vec3(1, 2, 3));
 
-    Triangle triangle1(A1, B1, C1);
+    if (argc < 2) {
+        printf("Usage: ./raytracer file_name.obj\n");
+    }
+
     std::vector<Triangle> triangles;
+    triangles = load_obj(argv[1]);
+    std::cout << triangles.size() << " triangles\n";
 
-    vec3 L = normalize(vec3(1, 1, 2));
-
-    triangles.push_back(Triangle(vec3(-1, -1, -4), vec3(0, -1, -3), vec3(0, 1, -3)));
-    triangles.push_back(Triangle(vec3(0, -1, -3), vec3(1, -1, -4), vec3(0, 1, -3)));
-    
     std::ofstream file("sky.ppm");
     
     if(!file.is_open()) {
@@ -63,15 +70,17 @@ int main() {
     file << WIDTH << " " << HEIGHT << "\n";
     file << MAX_VALUE << "\n";
 
+    
+    const double aspect = static_cast<double>(WIDTH) / HEIGHT;
+
     for (int i = 0; i < HEIGHT; i++) {
         for (int j = 0; j < WIDTH; j++) {
-            const double aspect = static_cast<double>(WIDTH) / HEIGHT;
-            const double x_window = ((2.0 * j / WIDTH) - 1.0) * aspect;
-            const double y_window = -2.0 * i / HEIGHT + 1.0;
+            const double x_window = ((2.0 * (j + 0.5) / WIDTH) - 1.0) * aspect;
+            const double y_window = -2.0 * (i + 0.5) / HEIGHT + 1.0;
             const double z_window = -1.0;
 
 
-            const vec3 windowPos(x_window, y_window, z_window);
+            const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
             const ray casted(camera, windowPos - camera);
             vec3 color = ray_color(casted, triangles, L);
             color = color * MAX_VALUE;
