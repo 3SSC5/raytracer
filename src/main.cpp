@@ -10,8 +10,8 @@
 #include "objLoader.hpp"
 
 #define MAX_VALUE 255
-#define WIDTH 1280
-#define HEIGHT 720
+#define WIDTH 2560
+#define HEIGHT 1600
 
 vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, const vec3& L) {
     hit_record record;
@@ -51,18 +51,18 @@ int main(int argc, char* argv[]) {
     const vec3 camera(1.5, 1.5, 5);
     vec3 L = normalize(vec3(1, 2, 3));
 
-    if (argc < 2) {
-        printf("Usage: ./raytracer file_name.obj\n");
+    if (argc < 3) {
+        printf("Usage: ./raytracer file_name.obj output_name.ppm\n");
     }
 
     std::vector<Triangle> triangles;
     triangles = load_obj(argv[1]);
     std::cout << triangles.size() << " triangles\n";
 
-    std::ofstream file("sky.ppm");
+    std::ofstream file(argv[2]);
     
     if(!file.is_open()) {
-        std::cout << "Error creating file";
+        std::cout << "Error creating file\n";
         return 1;
     }
 
