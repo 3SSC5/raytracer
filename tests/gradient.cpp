@@ -1,25 +1,30 @@
 #include <fstream>
 #include <iostream>
-#define MAX_VALUE 255
-#define WIDTH 256
-#define HEIGHT 256
+
+// Writes gradient.ppm: red increases downwards and blue increases to the
+// right. Useful for checking the PPM output and the viewer.
+
+const int MAX_VALUE = 255;
+const int WIDTH = 256;
+const int HEIGHT = 256;
 
 int main() {
-    std::ofstream file("gradient.ppm"); // making the file containing gradient
+    std::ofstream file("gradient.ppm");
+
     if (!file.is_open()) {
-        std::cout << "Error creating file";
+        std::cerr << "Error creating file\n";
         return 1;
     }
 
-    // generating the ppm header
+    // PPM header
     file << "P3\n";
     file << WIDTH << " " << HEIGHT << "\n";
     file << MAX_VALUE << "\n";
 
     for (int i = 1; i <= HEIGHT; i++) {
         for (int j = 1; j <= WIDTH; j++) {
-            double gradient_height = (double) i / HEIGHT;
-            double gradient_width = (double) j / WIDTH;
+            double gradient_height = static_cast<double>(i) / HEIGHT;
+            double gradient_width = static_cast<double>(j) / WIDTH;
             int red = gradient_height * MAX_VALUE;
             int blue = gradient_width * MAX_VALUE;
 
@@ -28,8 +33,6 @@ int main() {
 
         file << "\n";
     }
-
-    file.close();
 
     return 0;
 }

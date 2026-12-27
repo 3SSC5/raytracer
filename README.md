@@ -1,4 +1,3 @@
-# raytracer
 # Raytracer
 
 A ray tracer written from scratch in C++17. It loads 3D models from OBJ files and renders them using only the C++ standard library, with hand-written vector maths and no graphics engine.
@@ -36,16 +35,16 @@ Render a model, then open the result:
 ./build/viewer teapot.ppm
 ```
 
-The image size is set by `WIDTH` and `HEIGHT` at the top of `src/main.cpp`. Lower them for a faster preview.
+The image size is set by the `WIDTH` and `HEIGHT` constants at the top of `src/main.cpp`. Lower them for a faster preview.
 
 ## How it works
 
 For every pixel, a ray `P(t) = O + tD` goes from the camera through that pixel and into the scene.
 
-1. Find the plane: Each triangle lies on a plane with normal `N`, the cross product of two of its edges. The ray meets that plane at `t = ((A - O) · N) / (D · N)`.
-2. Check it's inside: The hit point is written in barycentric coordinates. If any weight is negative, the ray missed the triangle.
-3. Keep the closest: The smallest positive `t` over all the triangles is the surface you see.
-4. :Shade it: Brightness is `max(0, N · L)`, where `L` points towards the light. Rays that hit nothing return the sky.
+1. **Find the plane.** Each triangle lies on a plane with normal `N`, the cross product of two of its edges. The ray meets that plane at `t = ((A - O) · N) / (D · N)`.
+2. **Check it's inside.** The hit point is written in barycentric coordinates. If any weight is negative, the ray missed the triangle.
+3. **Keep the closest.** The smallest positive `t` over all the triangles is the surface you see.
+4. **Shade it.** Brightness is `max(0, N · L)`, where `L` points towards the light. Rays that hit nothing return the sky.
 
 ## Project layout
 
