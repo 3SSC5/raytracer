@@ -17,7 +17,7 @@ vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, const ve
     hit_record record;
     record.t = std::numeric_limits<double>::max();
 
-    for (const Triangle& tri : triangles ) {
+    for (const Triangle& tri : triangles) {
         hit_record temp = tri.hit(rayc);
 
         const double eps = 1e-9;
@@ -63,10 +63,10 @@ int main(int argc, char* argv[]) {
     if (triangles.size() == 0) {
         return 1;
     }
-    
+
     std::ofstream file(argv[2]);
-    
-    if(!file.is_open()) {
+
+    if (!file.is_open()) {
         std::cout << "Error creating file\n";
         return 1;
     }
@@ -75,7 +75,6 @@ int main(int argc, char* argv[]) {
     file << WIDTH << " " << HEIGHT << "\n";
     file << MAX_VALUE << "\n";
 
-    
     const double aspect = static_cast<double>(WIDTH) / HEIGHT;
 
     for (int i = 0; i < HEIGHT; i++) {
@@ -84,13 +83,14 @@ int main(int argc, char* argv[]) {
             const double y_window = -2.0 * (i + 0.5) / HEIGHT + 1.0;
             const double z_window = -1.0;
 
-
             const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
             const ray casted(camera, windowPos - camera);
             vec3 color = ray_color(casted, triangles, L);
             color = color * MAX_VALUE;
 
-            file << static_cast<int>(color.x) << " " << static_cast<int>(color.y) << " " << static_cast<int>(color.z) << " ";
+            file << static_cast<int>(color.x) << " "
+                 << static_cast<int>(color.y) << " "
+                 << static_cast<int>(color.z) << " ";
         }
 
         file << "\n";

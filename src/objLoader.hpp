@@ -1,6 +1,7 @@
 #pragma once
 
 #include "triangle.hpp"
+
 #include <fstream>
 #include <vector>
 #include <sstream>
@@ -31,14 +32,19 @@ inline std::vector<Triangle> load_obj(const std::string& file_name) {
         else if (type == "f") {
             std::vector<int> shape;
             std::string point;
+
             while (iss >> point) {
                 shape.push_back(std::stoi(point));
             }
 
             for (std::size_t i = 1; i + 1 < shape.size(); i++) {
-                output.emplace_back(vertices[shape[0] - 1], vertices[shape[i] - 1], vertices[shape[i + 1] - 1]);
+                output.emplace_back(
+                    vertices[shape[0] - 1],
+                    vertices[shape[i] - 1],
+                    vertices[shape[i + 1] - 1]);
             }
         }
     }
+
     return output;
 }

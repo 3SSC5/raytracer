@@ -4,8 +4,6 @@
 #include <vector>
 #include <fstream>
 
-
-
 int main(int argc, char* argv[]) {
     std::ifstream file(argv[1]);
 
@@ -19,13 +17,12 @@ int main(int argc, char* argv[]) {
 
     file >> magic >> width >> height >> maxval;
 
-    if (!file || magic != "P3" || width <= 0 || height <= 0 || maxval != 255)
-    {
+    if (!file || magic != "P3" || width <= 0 || height <= 0 || maxval != 255) {
         std::cerr << "Wrong ppm or file type\n";
         return 1;
     }
 
-    std::vector<Uint8> framebuffer(width * height * 3); 
+    std::vector<Uint8> framebuffer(width * height * 3);
 
     for (int i = 0; i < width * height; i++) {
         int r, g, b;
@@ -46,7 +43,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    SDL_Window* window  = SDL_CreateWindow(
+    SDL_Window* window = SDL_CreateWindow(
         "Viewer",
         SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
         width, height, 0);
@@ -69,9 +66,9 @@ int main(int argc, char* argv[]) {
     SDL_Texture* texture = SDL_CreateTexture(
         renderer, SDL_PIXELFORMAT_RGB24,
         SDL_TEXTUREACCESS_STREAMING, width, height);
-    
+
     if (texture == nullptr) {
-        std::cerr << "Texture failed: " <<  SDL_GetError() << "\n";
+        std::cerr << "Texture failed: " << SDL_GetError() << "\n";
         SDL_DestroyRenderer(renderer);
         SDL_DestroyWindow(window);
         SDL_Quit();

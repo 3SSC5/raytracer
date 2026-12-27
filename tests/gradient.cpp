@@ -1,11 +1,13 @@
 #include <fstream>
 #include <iostream>
+
 #define MAX_VALUE 255
 #define WIDTH 256
 #define HEIGHT 256
 
 int main() {
     std::ofstream file("gradient.ppm"); // making the file containing gradient
+
     if (!file.is_open()) {
         std::cout << "Error creating file";
         return 1;
