@@ -10,8 +10,8 @@
 #include "objLoader.hpp"
 
 #define MAX_VALUE 255
-#define WIDTH 2560
-#define HEIGHT 1600
+#define WIDTH 640
+#define HEIGHT 400
 
 vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, const vec3& L) {
     hit_record record;
@@ -53,12 +53,17 @@ int main(int argc, char* argv[]) {
 
     if (argc < 3) {
         printf("Usage: ./raytracer file_name.obj output_name.ppm\n");
+        return 1;
     }
 
     std::vector<Triangle> triangles;
     triangles = load_obj(argv[1]);
     std::cout << triangles.size() << " triangles\n";
 
+    if (triangles.size() == 0) {
+        return 1;
+    }
+    
     std::ofstream file(argv[2]);
     
     if(!file.is_open()) {
