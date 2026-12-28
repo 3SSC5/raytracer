@@ -8,34 +8,18 @@
 #include "ray.hpp"
 #include "triangle.hpp"
 #include "objLoader.hpp"
+#include "bvh.hpp"
 
 const int MAX_VALUE = 255;
 const int WIDTH = 640;
 const int HEIGHT = 400;
 
 // Colour seen along a ray, each channel from 0 to 1. L points towards the light.
-vec3 ray_color(const ray& rayc, const std::vector<Triangle>& triangles, const vec3& L) {
+vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     hit_record record;
     record.t = std::numeric_limits<double>::max();
 
-    for (const Triangle& tri : triangles) {
-        hit_record temp = tri.hit(rayc);
-
-        const double eps = 1e-9;
-
-        if (temp.hit) {
-            // Rays that land exactly on a shared edge hit two triangles at the
-            // same t. Keep the one facing the ray most directly, so the result
-            // doesn't depend on the order of the triangles in the file.
-            bool closer = temp.t < record.t - eps;
-            bool tied = std::fabs(temp.t - record.t) <= eps;
-            bool facesMore = dot(temp.normal, rayc.dir()) < dot(record.normal, rayc.dir()) - eps;
-
-            if (closer || (tied && facesMore)) {
-                record = temp;
-            }
-        }
-    }
+    record = bvh.hit(rayc);
 
     // Diffuse (Lambertian) shading: a surface is brightest when it faces the
     // light and gets darker with the cosine of the angle away from it.
@@ -72,6 +56,8 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    BVH bvh(triangles);
+
     std::ofstream file(argv[2]);
 
     if (!file.is_open()) {
@@ -98,7 +84,7 @@ int main(int argc, char* argv[]) {
 
             const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
             const ray casted(camera, windowPos - camera);
-            vec3 color = ray_color(casted, triangles, L);
+            vec3 color = ray_color(casted, bvh, L);
             color = color * MAX_VALUE;
 
             file << static_cast<int>(color.x) << " "

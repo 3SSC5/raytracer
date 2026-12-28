@@ -2,6 +2,7 @@
 
 #include "vec3.hpp"
 #include "ray.hpp"
+#include "aabb.hpp"
 #include <cmath>
 
 // What a ray hit, if anything.
@@ -66,5 +67,18 @@ class Triangle {
             output.hit = true;
 
             return output;
+        }
+
+        aabb box() const {
+            aabb output;
+            output.grow(A);
+            output.grow(B);
+            output.grow(C);
+
+            return output;
+        }
+
+        vec3 center() const {
+            return (1.0 / 3.0) * (A + B + C);
         }
 };
