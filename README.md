@@ -4,16 +4,29 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ![A teapot on a stepped stand, rendered by this ray tracer](docs/teapot.png)
 
-*2,920 triangles, one ray per pixel.*
+*2,920 triangles, 16 rays per pixel.*
 
 ## Features
 
 - **OBJ loading**, including faces with more than three corners and `v/vt/vn` style indices
 - **Ray-triangle intersection** using a plane test and barycentric coordinates
+- **A bounding volume hierarchy (BVH)**, so each ray skips almost all of the triangles
+- **Antialiasing** with 16 rays per pixel, spread out using stratified sampling
 - **Diffuse (Lambertian) shading** from a directional light
 - **Backface culling**, plus consistent tie-breaking for rays that land exactly on a shared edge
 - **A sky gradient** worked out from each ray's direction
 - **An SDL2 viewer** for the PPM images it produces
+
+## Performance
+
+Rendering the teapot above (2,920 triangles) at 2560 × 1600:
+
+| Version | Rays per pixel | Total rays | Time |
+|---|---|---|---|
+| Testing every triangle | 1 | 4 million | about 60 s |
+| With the BVH | 16 | 66 million | about 15 s |
+
+That's 16 times as many rays in a quarter of the time, or roughly 60 times faster per ray.
 
 ## Build and run
 
@@ -35,16 +48,21 @@ Render a model, then open the result:
 ./build/viewer teapot.ppm
 ```
 
-The image size is set by the `WIDTH` and `HEIGHT` constants at the top of `src/main.cpp`. Lower them for a faster preview.
+The image size is set by the `WIDTH` and `HEIGHT` constants at the top of `src/main.cpp`. Lower them for a faster preview. The number passed to `make_spots` sets the antialiasing: 4 means a 4 × 4 grid, so 16 rays per pixel.
 
 ## How it works
 
-For every pixel, a ray `P(t) = O + tD` goes from the camera through that pixel and into the scene.
+For every pixel, 16 rays `P(t) = O + tD` go from the camera through different spots in that pixel. Their colours are averaged, which smooths out jagged edges.
 
-1. **Find the plane.** Each triangle lies on a plane with normal `N`, the cross product of two of its edges. The ray meets that plane at `t = ((A - O) · N) / (D · N)`.
-2. **Check it's inside.** The hit point is written in barycentric coordinates. If any weight is negative, the ray missed the triangle.
-3. **Keep the closest.** The smallest positive `t` over all the triangles is the surface you see.
-4. **Shade it.** Brightness is `max(0, N · L)`, where `L` points towards the light. Rays that hit nothing return the sky.
+1. **Skip what can't be hit.** The triangles are sorted into a tree of boxes. If a ray misses a box, everything inside it is skipped.
+2. **Find the plane.** Each triangle lies on a plane with normal `N`, the cross product of two of its edges. The ray meets that plane at `t = ((A - O) · N) / (D · N)`.
+3. **Check it's inside.** The hit point is written in barycentric coordinates. If any weight is negative, the ray missed the triangle.
+4. **Keep the closest.** The smallest positive `t` is the surface you see.
+5. **Shade it.** Brightness is `max(0, N · L)`, where `L` points towards the light. Rays that hit nothing return the sky.
+
+### Building the tree
+
+Each box is split in two by sorting its triangles along its longest side and cutting the list in half, until at most four are left. The triangles are sorted in place in one shared list, and each leaf only stores where its part starts and ends.
 
 ## Project layout
 
@@ -53,6 +71,9 @@ For every pixel, a ray `P(t) = O + tD` goes from the camera through that pixel a
 | `src/vec3.hpp` | Vector maths |
 | `src/ray.hpp` | Rays |
 | `src/triangle.hpp` | Triangles and the intersection test |
+| `src/aabb.hpp` | Bounding boxes and the ray-box test |
+| `src/bvh.hpp` | Building and searching the BVH |
+| `src/sampler.hpp` | Antialiasing sample positions |
 | `src/objLoader.hpp` | OBJ file loading |
 | `src/main.cpp` | Camera, shading and image output |
 | `sdl-render/viewer.cpp` | PPM viewer |
@@ -62,8 +83,9 @@ For every pixel, a ray `P(t) = O + tD` goes from the camera through that pixel a
 
 - [x] OBJ loading
 - [x] Diffuse shading
-- [ ] Bounding volume hierarchy (BVH), so each ray skips most of the triangles
-- [ ] Antialiasing
+- [x] Bounding volume hierarchy (BVH)
+- [x] Antialiasing
 - [ ] Shadows
 - [ ] Smooth shading
 - [ ] Multithreading
+- [ ] A camera that can be aimed

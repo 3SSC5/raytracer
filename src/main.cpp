@@ -9,17 +9,15 @@
 #include "triangle.hpp"
 #include "objLoader.hpp"
 #include "bvh.hpp"
+#include "sampler.hpp"
 
 const int MAX_VALUE = 255;
-const int WIDTH = 640;
-const int HEIGHT = 400;
+const int WIDTH = 2560;
+const int HEIGHT = 1600;
 
 // Colour seen along a ray, each channel from 0 to 1. L points towards the light.
 vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
-    hit_record record;
-    record.t = std::numeric_limits<double>::max();
-
-    record = bvh.hit(rayc);
+    hit_record record = bvh.hit(rayc);
 
     // Diffuse (Lambertian) shading: a surface is brightest when it faces the
     // light and gets darker with the cosine of the angle away from it.
@@ -73,20 +71,26 @@ int main(int argc, char* argv[]) {
     // Scale x by this so pixels come out square.
     const double aspect = static_cast<double>(WIDTH) / HEIGHT;
 
+    std::vector<spot> grid = make_spots(4);
+
     for (int i = 0; i < HEIGHT; i++) {
         for (int j = 0; j < WIDTH; j++) {
-            // Map the centre of pixel (i, j) (hence + 0.5) onto a window one unit
-            // in front of the camera, which looks down -z. x runs from -aspect to
-            // aspect, and y from 1 at the top row to -1 at the bottom.
-            const double x_window = ((2.0 * (j + 0.5) / WIDTH) - 1.0) * aspect;
-            const double y_window = -2.0 * (i + 0.5) / HEIGHT + 1.0;
-            const double z_window = -1.0;
+            vec3 sum;
 
-            const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
-            const ray casted(camera, windowPos - camera);
-            vec3 color = ray_color(casted, bvh, L);
-            color = color * MAX_VALUE;
+            for (const spot& sp : grid) {
+                // Map the centre of pixel (i, j) (hence + 0.5) onto a window one unit
+                // in front of the camera, which looks down -z. x runs from -aspect to
+                // aspect, and y from 1 at the top row to -1 at the bottom.
+                const double x_window = ((2.0 * (j + sp.x) / WIDTH) - 1.0) * aspect;
+                const double y_window = -2.0 * (i + sp.y) / HEIGHT + 1.0;
+                const double z_window = -1.0;
 
+                const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
+                const ray casted(camera, windowPos - camera);
+                vec3 color_t = ray_color(casted, bvh, L);
+                sum = sum + (color_t * MAX_VALUE);
+            }
+            vec3 color = (1.0 / grid.size()) * sum;
             file << static_cast<int>(color.x) << " "
                  << static_cast<int>(color.y) << " "
                  << static_cast<int>(color.z) << " ";
