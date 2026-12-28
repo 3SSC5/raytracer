@@ -19,14 +19,15 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ## Performance
 
-Rendering the teapot above (2,920 triangles) at 2560 × 1600:
+Rendering the teapot above (2,920 triangles) at 2560 × 1600, on one core of a 2.3 GHz Intel Xeon:
 
-| Version | Rays per pixel | Total rays | Time |
-|---|---|---|---|
-| Testing every triangle | 1 | 4 million | about 60 s |
-| With the BVH | 16 | 66 million | about 15 s |
+| Version | Rays per pixel | Time |
+|---|---|---|
+| Testing every triangle | 1 | 60.6 s |
+| With the BVH | 1 | 1.2 s |
+| With the BVH and antialiasing | 16 | 13.0 s |
 
-That's 16 times as many rays in a quarter of the time, or roughly 60 times faster per ray.
+The BVH makes the same render about **50 times faster**, and the output is byte-for-byte identical.
 
 ## Build and run
 
