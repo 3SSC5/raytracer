@@ -12,6 +12,7 @@ struct hit_record {
     vec3 normal;        // unit normal of the triangle
     double u = 0.0;     // barycentric weight of corner B
     double w = 0.0;     // barycentric weight of corner C
+    vec3 shading_normal;
 };
 
 // A triangle with corners A, B, C. Corners listed counter-clockwise (as seen
@@ -19,11 +20,17 @@ struct hit_record {
 class Triangle {
     private:
         vec3 A;
+        vec3 normalA;
         vec3 B;
+        vec3 normalB;
         vec3 C;
+        vec3 normalC;
 
     public:
-        Triangle(const vec3& a, const vec3& b, const vec3& c) : A {a}, B {b}, C {c} {}
+        Triangle(const vec3& a, const vec3& b, const vec3& c) : A {a}, B {b}, C {c} {normalA = normalB = normalC = normalize(cross(b - a, c - a));}
+        Triangle(const vec3& a, const vec3& an, 
+                const vec3& b, const vec3& bn, 
+                const vec3& c, const vec3& cn) : A {a}, normalA {normalize(an)}, B {b}, normalB {normalize(bn)}, C {c}, normalC {normalize(cn)} {}
 
         // Tests the ray against the triangle. Only hits on the front face count.
         hit_record hit(const ray& casted) const {
@@ -64,6 +71,7 @@ class Triangle {
             }
 
             output.normal = normalize(N);
+            output.shading_normal = (1 - output.u - output.w) * normalA + output.u * normalB + output.w * normalC;
             output.hit = true;
 
             return output;

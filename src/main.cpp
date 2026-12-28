@@ -21,7 +21,7 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
 
     // Diffuse (Lambertian) shading: a surface is brightest when it faces the
     // light and gets darker with the cosine of the angle away from it.
-    double brightness = std::max(0.0, dot(record.normal, L));
+    double brightness = std::max(0.0, dot(record.shading_normal, L));
     vec3 color(1, 1, 1);
 
     if (record.hit) {

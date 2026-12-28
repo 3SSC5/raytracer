@@ -15,6 +15,7 @@ inline std::vector<Triangle> load_obj(const std::string& file_name) {
     std::string line;
     std::vector<Triangle> output;
     std::vector<vec3> vertices;
+    std::vector<vec3> normals;
 
     if (!file.is_open()) {
         std::cerr << "Could not open " << file_name << "\n";
@@ -31,23 +32,45 @@ inline std::vector<Triangle> load_obj(const std::string& file_name) {
             iss >> x >> y >> z;
             vertices.push_back(vec3(x, y, z));
         }
+        else if (type == "vn") {
+            double x, y, z;
+            iss >> x >> y >> z;
+            normals.push_back(vec3(x, y, z));
+        }
         else if (type == "f") {
             std::vector<int> shape;
+            std::vector<int> c_normals;
             std::string point;
 
             // A corner can be written "v", "v/vt" or "v/vt/vn". std::stoi stops
             // at the first '/', so this keeps just the vertex index.
             while (iss >> point) {
                 shape.push_back(std::stoi(point));
+                if (point.rfind('/') != point.find('/')) {
+                    c_normals.push_back(std::stoi(point.substr(point.rfind('/') + 1)));
+                }
             }
 
             // Split a face with n corners into a fan of n - 2 triangles that
             // share the first corner. OBJ indices start at 1, hence the - 1.
-            for (std::size_t i = 1; i + 1 < shape.size(); i++) {
-                output.emplace_back(
-                    vertices[shape[0] - 1],
-                    vertices[shape[i] - 1],
-                    vertices[shape[i + 1] - 1]);
+            if (c_normals.size() == shape.size()) {
+                for (std::size_t i = 1; i + 1 < shape.size(); i++) {
+                    output.emplace_back(
+                        vertices[shape[0] - 1],
+                        normals[c_normals[0] - 1],
+                        vertices[shape[i] - 1],
+                        normals[c_normals[i] - 1],
+                        vertices[shape[i + 1] - 1],
+                        normals[c_normals[i + 1] - 1]);
+                }
+            }
+            else {
+                for (std::size_t i = 1; i + 1 < shape.size(); i++) {
+                    output.emplace_back(
+                        vertices[shape[0] - 1],
+                        vertices[shape[i] - 1],
+                        vertices[shape[i + 1] - 1]);
+                }
             }
         }
     }
