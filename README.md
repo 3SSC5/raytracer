@@ -8,11 +8,12 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ## Features
 
-- **OBJ loading**, including faces with more than three corners and `v/vt/vn` style indices
+- **OBJ loading**, including corner normals and faces with more than three corners
 - **Ray-triangle intersection** using a plane test and barycentric coordinates
 - **A bounding volume hierarchy (BVH)**, so each ray skips almost all of the triangles
 - **Antialiasing** with 16 rays per pixel, spread out using stratified sampling
 - **Diffuse (Lambertian) shading** from a directional light, with a little ambient light
+- **Smooth shading**, by blending the normals at a triangle's corners
 - **Shadows**, using a second ray from each hit point towards the light
 - **Backface culling**, plus consistent tie-breaking for rays that land exactly on a shared edge
 - **A sky gradient** worked out from each ray's direction
@@ -20,7 +21,7 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ## Performance
 
-Rendering the teapot above (2,920 triangles) at 2560 × 1600, on one core of a 2.3 GHz Intel Xeon. These were measured before shadows were added:
+Rendering the teapot above (2,920 triangles) at 2560 × 1600, on one core of a 2.3 GHz Intel Xeon. These were measured before shadows and smooth shading were added:
 
 | Version | Rays per pixel | Time |
 |---|---|---|
@@ -46,7 +47,7 @@ g++ -std=c++17 -O3 sdl-render/viewer.cpp -o build/viewer -lSDL2
 Render a model, then open the result:
 
 ```bash
-./build/raytracer models/teapot.obj teapot.ppm
+./build/raytracer models/teapot_smooth.obj teapot.ppm
 ./build/viewer teapot.ppm
 ```
 
@@ -61,7 +62,7 @@ For every pixel, 16 rays `P(t) = O + tD` go from the camera through different sp
 3. **Check it's inside.** The hit point is written in barycentric coordinates. If any weight is negative, the ray missed the triangle.
 4. **Keep the closest.** The smallest positive `t` is the surface you see.
 5. **Check for shadow.** A second ray goes from the hit point towards the light. If it hits anything, the point is in shadow.
-6. **Shade it.** Lit points get `0.1 + 0.9 * max(0, N · L)`, where `L` points towards the light. Points in shadow only get the 0.1 of ambient light. Rays that hit nothing return the sky.
+6. **Shade it.** If the model has corner normals, they're blended using the barycentric weights, so curved surfaces look smooth. Lit points get `0.1 + 0.9 * max(0, N · L)`, where `L` points towards the light. Points in shadow only get the 0.1 of ambient light. Rays that hit nothing return the sky.
 
 ### Building the tree
 
@@ -89,6 +90,6 @@ Each box is split in two by sorting its triangles along its longest side and cut
 - [x] Bounding volume hierarchy (BVH)
 - [x] Antialiasing
 - [x] Shadows
-- [ ] Smooth shading
+- [x] Smooth shading
 - [ ] Multithreading
 - [ ] A camera that can be aimed
