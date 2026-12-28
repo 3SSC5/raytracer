@@ -25,7 +25,12 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     vec3 color(1, 1, 1);
 
     if (record.hit) {
-        return brightness * color;
+        vec3 hitpoint = rayc.at(record.t) + (1e-4 * record.normal);
+
+        if (bvh.hit(ray(hitpoint, L)).hit) {
+            return 0.1 * color;
+        }
+        return (0.1 + 0.9 * brightness) * color;
     }
 
     // Nothing was hit, so show the sky. dir().y goes from -1 (down) to 1 (up);
@@ -39,7 +44,7 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
 
 int main(int argc, char* argv[]) {
     const vec3 camera(1.5, 1.5, 5);
-    vec3 L = normalize(vec3(1, 2, 3));
+    vec3 L = normalize(vec3(3, 4, 2));
 
     if (argc < 3) {
         std::cerr << "Usage: ./raytracer file_name.obj output_name.ppm\n";
