@@ -9,6 +9,7 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 ## Features
 
 - **OBJ loading**, including corner normals and faces with more than three corners
+- **A camera you can aim**, which centres and zooms to fit any model by default
 - **Ray-triangle intersection** using a plane test and barycentric coordinates
 - **A bounding volume hierarchy (BVH)**, so each ray skips almost all of the triangles
 - **Multithreading**, with every core rendering rows at once
@@ -22,7 +23,7 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ## Performance
 
-All renders are of the teapot above (2,920 triangles) at 2560 × 1600.
+All renders are of the same teapot (2,920 triangles) at 2560 × 1600, seen from an earlier, fixed camera position.
 
 **Multithreading:** the full render, with 16 rays per pixel, shadows and smooth shading, on an AMD Ryzen 7 250 (8 cores, 16 threads):
 
@@ -63,11 +64,27 @@ Render a model, then open the result:
 ./build/viewer teapot.ppm
 ```
 
-The image size is set by the `WIDTH` and `HEIGHT` constants at the top of `src/main.cpp`. Lower them for a faster preview. The number passed to `make_spots` sets the antialiasing: 4 means a 4 × 4 grid, so 16 rays per pixel.
+By default, the camera centres the model and zooms to fit it. Options go after the two filenames:
+
+| Option | What it sets | Default |
+|---|---|---|
+| `--size W H` | Image size in pixels | `640 400` |
+| `--from X Y Z` | Camera position | `1.5 1.5 5` |
+| `--at X Y Z` | Point to look at | middle of the model |
+| `--zoom N` | Zoom level | fits the model |
+| `--light X Y Z` | Direction towards the light | `3 4 2` |
+| `--samples N` | N × N rays per pixel | `4` |
+| `--threads N` | Number of threads | all of them |
+
+The picture at the top was made with:
+
+```bash
+./build/raytracer models/teapot_smooth.obj teapot.ppm --size 2560 1600 --from 6 4 10
+```
 
 ## How it works
 
-For every pixel, 16 rays `P(t) = O + tD` go from the camera through different spots in that pixel. Their colours are averaged, which smooths out jagged edges.
+For every pixel, 16 rays `P(t) = O + tD` go from the camera through different spots in that pixel. Their colours are averaged, which smooths out jagged edges. That's the default, and `--samples` changes it.
 
 1. **Skip what can't be hit.** The triangles are sorted into a tree of boxes. If a ray misses a box, everything inside it is skipped.
 2. **Find the plane.** Each triangle lies on a plane with normal `N`, the cross product of two of its edges. The ray meets that plane at `t = ((A - O) · N) / (D · N)`.
@@ -75,6 +92,10 @@ For every pixel, 16 rays `P(t) = O + tD` go from the camera through different sp
 4. **Keep the closest.** The smallest positive `t` is the surface you see.
 5. **Check for shadow.** A second ray goes from the hit point towards the light. If it hits anything, the point is in shadow.
 6. **Shade it.** If the model has corner normals, they're blended using the barycentric weights, so curved surfaces look smooth. Lit points get `0.1 + 0.9 * max(0, N · L)`, where `L` points towards the light. Points in shadow only get the 0.1 of ambient light. Rays that hit nothing return the sky.
+
+### Aiming the camera
+
+The camera works out three directions at right angles to each other: forward (towards the target), right, and up. Every ray is a mix of those three. To fit a model, each corner of its bounding box is projected onto the image, and the zoom is set so that the furthest one lands just inside the edge.
 
 ### Building the tree
 
@@ -91,7 +112,9 @@ Each box is split in two by sorting its triangles along its longest side and cut
 | `src/bvh.hpp` | Building and searching the BVH |
 | `src/sampler.hpp` | Antialiasing sample positions |
 | `src/objLoader.hpp` | OBJ file loading |
-| `src/main.cpp` | Camera, shading and image output |
+| `src/camera.hpp` | Aiming, zooming and making rays |
+| `src/settings.hpp` | Command-line options |
+| `src/main.cpp` | Shading, threads and image output |
 | `sdl-render/viewer.cpp` | PPM viewer |
 | `models/` | Sample models |
 
@@ -104,4 +127,5 @@ Each box is split in two by sorting its triangles along its longest side and cut
 - [x] Shadows
 - [x] Smooth shading
 - [x] Multithreading
-- [ ] A camera that can be aimed
+- [x] A camera that can be aimed
+- [ ] Adaptive sampling, to use fewer rays where the image is plain
