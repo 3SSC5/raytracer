@@ -6,9 +6,11 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <cstdlib>
 
 #include "triangle.hpp"
 #include "vec3.hpp"
+#include "parse.hpp"
 
 // Reads the vertices ("v"), normals ("vn") and faces ("f") of an OBJ file as triangles.
 // Other line types are ignored. Returns an empty list if the file can't be opened.
@@ -31,12 +33,22 @@ inline std::vector<Triangle> load_obj(const std::string& file_name) {
 
         if (type == "v") {
             double x, y, z;
-            iss >> x >> y >> z;
+
+            if (!(iss >> x >> y >> z)) {
+                std::cerr << "Bad vertex: " << line << "\n";
+                std::exit(1);
+            }
+
             vertices.push_back(vec3(x, y, z));
         }
         else if (type == "vn") {
             double x, y, z;
-            iss >> x >> y >> z;
+
+            if (!(iss >> x >> y >> z)) {
+                std::cerr << "Bad normal: " << line << "\n";
+                std::exit(1);
+            }
+
             normals.push_back(vec3(x, y, z));
         }
         else if (type == "f") {
@@ -48,32 +60,32 @@ inline std::vector<Triangle> load_obj(const std::string& file_name) {
             // stops at the first '/', which gives the vertex. Two slashes mean there
             // is also a normal, after the last one.
             while (iss >> point) {
-                shape.push_back(std::stoi(point));
+                shape.push_back(get_index(stoicheck(point), static_cast<int>(vertices.size())));
                 if (point.rfind('/') != point.find('/')) {
-                    c_normals.push_back(std::stoi(point.substr(point.rfind('/') + 1)));
+                    c_normals.push_back(get_index(stoicheck(point.substr(point.rfind('/') + 1)), static_cast<int>(normals.size())));
                 }
             }
 
             // Split a face with n corners into a fan of n - 2 triangles that
-            // share the first corner. OBJ indices start at 1, hence the - 1. The
+            // share the first corner. The
             // normals are only used if every corner has one.
             if (c_normals.size() == shape.size()) {
                 for (std::size_t i = 1; i + 1 < shape.size(); i++) {
                     output.emplace_back(
-                        vertices[shape[0] - 1],
-                        normals[c_normals[0] - 1],
-                        vertices[shape[i] - 1],
-                        normals[c_normals[i] - 1],
-                        vertices[shape[i + 1] - 1],
-                        normals[c_normals[i + 1] - 1]);
+                        vertices[shape[0]],
+                        normals[c_normals[0]],
+                        vertices[shape[i]],
+                        normals[c_normals[i]],
+                        vertices[shape[i + 1]],
+                        normals[c_normals[i + 1]]);
                 }
             }
             else {
                 for (std::size_t i = 1; i + 1 < shape.size(); i++) {
                     output.emplace_back(
-                        vertices[shape[0] - 1],
-                        vertices[shape[i] - 1],
-                        vertices[shape[i + 1] - 1]);
+                        vertices[shape[0]],
+                        vertices[shape[i]],
+                        vertices[shape[i + 1]]);
                 }
             }
         }

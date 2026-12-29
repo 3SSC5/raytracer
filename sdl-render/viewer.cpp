@@ -96,10 +96,10 @@ int main(int argc, char* argv[]) {
     SDL_UpdateTexture(texture, nullptr, framebuffer.data(), width * CHANNELS);
 
     while (running) {
-        while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) {
+        SDL_WaitEvent(&event);
+        
+        if (event.type == SDL_QUIT) {
                 running = false;
-            }
         }
 
         SDL_RenderCopy(renderer, texture, nullptr, nullptr);

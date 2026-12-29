@@ -7,6 +7,7 @@
 #include <thread>
 
 #include "vec3.hpp"
+#include "parse.hpp"
 
 // Everything the command-line options can change, with the defaults.
 struct settings {
@@ -52,7 +53,7 @@ inline void need_values(std::size_t i, std::size_t argc, char* argv[], std::size
 // Reads the three numbers after the option at argv[i].
 inline vec3 read_vec3(int i, int argc, char* argv[]) {
     need_values(i, argc, argv, 3);
-    vec3 output(std::stod(argv[i + 1]), std::stod(argv[i + 2]), std::stod(argv[i + 3]));
+    vec3 output(stodcheck(argv[i + 1]), stodcheck(argv[i + 2]), stodcheck(argv[i + 3]));
     return output;
 }
 
@@ -64,11 +65,11 @@ inline settings parse_settings(int argc, char* argv[]) {
 
         if (option == "--size") {
             need_values(i, argc, argv, 2);
-            need_at_least_one(option, std::stoi(argv[i + 1]));
-            need_at_least_one(option, std::stoi(argv[i + 2]));
+            need_at_least_one(option, stoicheck(argv[i + 1]));
+            need_at_least_one(option, stoicheck(argv[i + 2]));
 
-            output.size_x = std::stoi(argv[i + 1]);
-            output.size_y = std::stoi(argv[i + 2]);
+            output.size_x = stoicheck(argv[i + 1]);
+            output.size_y = stoicheck(argv[i + 2]);
             i += 3;
         }
         else if (option == "--from") {
@@ -86,23 +87,23 @@ inline settings parse_settings(int argc, char* argv[]) {
         }
         else if (option == "--samples") {
             need_values(i, argc, argv, 1);
-            need_at_least_one(option, std::stoi(argv[i + 1]));
-            output.samples = std::stoi(argv[i + 1]);
+            need_at_least_one(option, stoicheck(argv[i + 1]));
+            output.samples = stoicheck(argv[i + 1]);
             i += 2;
         }
         else if (option == "--threads") {
             need_values(i, argc, argv, 1);
-            need_at_least_one(option, std::stoi(argv[i + 1]));
-            output.threads = static_cast<unsigned int>(std::stoi(argv[i + 1]));
+            need_at_least_one(option, stoicheck(argv[i + 1]));
+            output.threads = static_cast<unsigned int>(stoicheck(argv[i + 1]));
             i += 2;
         }
         else if (option == "--zoom") {
             need_values(i, argc, argv, 1);
-            if (std::stod(argv[i + 1]) <= 0) {
+            if (stodcheck(argv[i + 1]) <= 0) {
                 std::cerr << option << " must be more than 0, but got " << argv[i + 1] << "\n";
                 std::exit(1);
             }
-            output.zoom = std::stod(argv[i + 1]);
+            output.zoom = stodcheck(argv[i + 1]);
             output.fit = false;
             i += 2;
         }
