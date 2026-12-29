@@ -70,9 +70,16 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
     return (1.0 / grid.size()) * sum;
 }
 
+void valid_size(int i) {
+    if (i < 1) {
+        printf("Sizes can't be negative\n");
+        std::exit(1);
+    }
+}
+
 void check(size_t i, int argc, char* argv[], size_t needed) {
     if (i + needed >= argc) {
-        std::cout << argv[i] << " needs " << needed << " outputs." << "\n";
+        std::cout << argv[i] << " needs " << needed << " numbers." << "\n";
         std::exit(1);
     }
 }
@@ -90,6 +97,9 @@ settings fill(int argc, char* argv[]) {
 
         if (option == "--size") {
             check(i, argc, argv, 2);
+            valid_size(std::stoi(argv[i + 1]));
+            valid_size(std::stoi(argv[i + 2]));
+
             output.size_x = std::stoi(argv[i + 1]);
             output.size_y = std::stoi(argv[i + 2]);
             i += 3;
@@ -108,11 +118,13 @@ settings fill(int argc, char* argv[]) {
         }
         else if (option == "--samples") {
             check(i, argc, argv, 1);
+            valid_size(std::stoi(argv[i + 1]));
             output.samples = std::stoi(argv[i + 1]);
             i += 2;
         }
         else if (option == "--threads") {
             check(i, argc, argv, 1);
+            valid_size(std::stoi(argv[i + 1]));
             output.threads = static_cast<unsigned int>(std::stoi(argv[i + 1]));
             i += 2;
         }
