@@ -13,7 +13,7 @@ class ray {
 
         const vec3& dir() const { return direction; }
 
-        ray(const vec3& o, const vec3& d) : origin {o}, direction {normalize(d)} {}
+        ray(const vec3& o, const vec3& d) : direction {normalize(d)}, origin {o} {}
 
         vec3 at(double t) const {
             return (origin + (t * direction));

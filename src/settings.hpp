@@ -1,5 +1,10 @@
 #pragma once
 
+#include "vec3.hpp"
+
+#include <iostream>
+#include <string>
+#include <thread>
 #include <cstdlib>
 
 struct settings {
@@ -76,6 +81,7 @@ inline settings fill(int argc, char* argv[]) {
         }
         else if (option == "--zoom") {
             check(i, argc, argv, 1);
+            valid_size(std::stod(argv[i + 1]));
             output.zoom = std::stod(argv[i + 1]);
             output.fit = false;
             i += 2;

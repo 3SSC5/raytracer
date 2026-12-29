@@ -84,19 +84,9 @@ int main(int argc, char* argv[]) {
         std::cerr << "Error creating file\n";
         return 1;
     }
-
-    // PPM header: plain-text format, image size, maximum channel value.
-    file << "P3\n";
-    file << set.size_x << " " << set.size_y << "\n";
-    file << MAX_VALUE << "\n";
-
-    // Scale x by this so pixels come out square.
+    
     const double aspect = static_cast<double>(set.size_x) / set.size_y;
-    std::vector<vec3> image(set.size_x * set.size_y);
-    std::vector<spot> grid = make_spots(set.samples);
-
-    std::atomic<int> next_row = 0;
-
+    
     if (!set.at_entered) {
         set.at = 0.5 * (bvh.object().hi + bvh.object().lo);
     }
@@ -106,6 +96,17 @@ int main(int argc, char* argv[]) {
     if (set.fit) {
         camera.fit(bvh.object(), aspect);
     }
+
+    // PPM header: plain-text format, image size, maximum channel value.
+    file << "P3\n";
+    file << set.size_x << " " << set.size_y << "\n";
+    file << MAX_VALUE << "\n";
+
+    // Scale x by this so pixels come out square.
+    std::vector<vec3> image(set.size_x * set.size_y);
+    std::vector<spot> grid = make_spots(set.samples);
+
+    std::atomic<int> next_row = 0;
 
     auto job = [&]() {
         while (true) {

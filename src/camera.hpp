@@ -2,7 +2,10 @@
 
 #include "vec3.hpp"
 #include "ray.hpp"
+#include "aabb.hpp"
 
+#include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <cstdlib>
 
@@ -34,7 +37,7 @@ class Camera {
                         vec3 v = corner - position;
                         double depth = dot(v, forward);
 
-                        if (depth < 0.0) {
+                        if (depth <= 0.0) {
                             printf("Error, can't fit with camera inside object\n");
                             std::exit(1);
                         }
