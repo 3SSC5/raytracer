@@ -13,6 +13,9 @@ class aabb {
 
         static constexpr double inf = std::numeric_limits<double>::infinity();
 
+        // Allows for rounding when a ray only just touches the box.
+        static constexpr double EPSILON = 1e-9;
+
         aabb() : lo {inf, inf, inf}, hi {-inf, -inf, -inf} {}
 
         void grow(const vec3& point) {
@@ -53,6 +56,6 @@ class aabb {
             double enterBox = std::max({enter.x, enter.y, enter.z});
             double leaveBox = std::min({leave.x, leave.y, leave.z});
 
-            return enterBox <= leaveBox + 1e-9 && leaveBox >= 0.0;
+            return enterBox <= leaveBox + EPSILON && leaveBox >= 0.0;
         }
 };

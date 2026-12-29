@@ -4,13 +4,16 @@
 #include <random>
 #include <vector>
 
+// Fixed, so the same command always gives the same picture.
+constexpr unsigned int SEED = 42;
+
 struct spot {
     double x;
     double y;
 };
 
 inline std::vector<spot> make_spots(std::size_t size) {
-    std::mt19937 rng(42);
+    std::mt19937 rng(SEED);
     std::uniform_real_distribution<double> random01(0.0, 1.0);
     std::vector<spot> output;
 

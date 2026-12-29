@@ -18,6 +18,9 @@ struct hit_record {
 // from the front) give a normal that points out of the front face.
 class Triangle {
     private:
+        // Allows for rounding in the checks below.
+        static constexpr double EPSILON = 1e-9;
+
         vec3 A;
         vec3 normalA;
         vec3 B;
@@ -47,7 +50,7 @@ class Triangle {
             // Backface culling: if the ray isn't heading against the normal, it is
             // hitting the back face or running parallel to the plane. Skipping that
             // also avoids dividing by a value near zero below.
-            if (dot(N, casted.dir()) > -1e-9) {
+            if (dot(N, casted.dir()) > -EPSILON) {
                 return output;
             }
 
@@ -56,7 +59,7 @@ class Triangle {
             output.t = dot(A - casted.origin, N) / dot(casted.dir(), N);
 
             // The plane is behind the ray's origin (or the origin is on it).
-            if (output.t < 1e-9) {
+            if (output.t < EPSILON) {
                 return output;
             }
 
@@ -71,7 +74,7 @@ class Triangle {
             // P is inside when u, w and 1 - u - w are all non-negative. The small
             // tolerance lets points exactly on an edge count, so there are no
             // cracks between neighbouring triangles.
-            if (output.u < -1e-9 || output.w < -1e-9 || output.u + output.w > 1.0 + 1e-9) {
+            if (output.u < -EPSILON || output.w < -EPSILON || output.u + output.w > 1.0 + EPSILON) {
                 return output;
             }
 

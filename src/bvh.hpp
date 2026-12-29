@@ -21,6 +21,12 @@ struct node {
 
 class BVH {
     private:
+        // Boxes with this many triangles or fewer aren't split any further.
+        static constexpr std::size_t MAX_LEAF_SIZE = 4;
+
+        // Distances closer than this count as a tie.
+        static constexpr double EPSILON = 1e-9;
+
         std::vector<Triangle> tris;
 
         std::unique_ptr<node> root;
@@ -32,7 +38,7 @@ class BVH {
                 output->box.grow(tris[i].box());
             }
 
-            if (end - start <= 4) {
+            if (end - start <= MAX_LEAF_SIZE) {
                 output->start = start;
                 output->end = end;
                 return output;
@@ -61,10 +67,9 @@ class BVH {
         }
 
         bool isBetter(const hit_record& record, const hit_record& curr, const ray& casted) const {
-            const double eps = 1e-9;
-            bool closer = curr.t < record.t - eps;
-            bool tied = std::fabs(curr.t - record.t) <= eps;
-            bool facesMore = dot(curr.normal, casted.dir()) < dot(record.normal, casted.dir()) - eps;
+            bool closer = curr.t < record.t - EPSILON;
+            bool tied = std::fabs(curr.t - record.t) <= EPSILON;
+            bool facesMore = dot(curr.normal, casted.dir()) < dot(record.normal, casted.dir()) - EPSILON;
 
             return curr.hit && (closer || (tied && facesMore));
         }

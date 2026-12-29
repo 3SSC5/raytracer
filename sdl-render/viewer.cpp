@@ -5,6 +5,12 @@
 
 #include <SDL2/SDL.h>
 
+// The only maximum channel value the viewer accepts.
+constexpr int MAX_VALUE = 255;
+
+// Each pixel is three bytes: R, G, B.
+constexpr int CHANNELS = 3;
+
 // Shows a plain-text (P3) PPM image in a window. Usage: ./viewer image.ppm
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -24,21 +30,21 @@ int main(int argc, char* argv[]) {
 
     file >> magic >> width >> height >> maxval;
 
-    if (!file || magic != "P3" || width <= 0 || height <= 0 || maxval != 255) {
+    if (!file || magic != "P3" || width <= 0 || height <= 0 || maxval != MAX_VALUE) {
         std::cerr << "Wrong ppm or file type\n";
         return 1;
     }
 
     // Pixels packed as R, G, B bytes, matching SDL_PIXELFORMAT_RGB24 below.
-    std::vector<Uint8> framebuffer(width * height * 3);
+    std::vector<Uint8> framebuffer(width * height * CHANNELS);
 
     for (int i = 0; i < width * height; i++) {
         int r, g, b;
         file >> r >> g >> b;
 
-        framebuffer[i * 3 + 0] = static_cast<Uint8>(r);
-        framebuffer[i * 3 + 1] = static_cast<Uint8>(g);
-        framebuffer[i * 3 + 2] = static_cast<Uint8>(b);
+        framebuffer[i * CHANNELS + 0] = static_cast<Uint8>(r);
+        framebuffer[i * CHANNELS + 1] = static_cast<Uint8>(g);
+        framebuffer[i * CHANNELS + 2] = static_cast<Uint8>(b);
     }
 
     if (!file) {
@@ -86,8 +92,8 @@ int main(int argc, char* argv[]) {
     bool running = true;
     SDL_Event event;
 
-    // The image never changes, so upload it once. Each row is width * 3 bytes.
-    SDL_UpdateTexture(texture, nullptr, framebuffer.data(), width * 3);
+    // The image never changes, so upload it once. Each row is width * CHANNELS bytes.
+    SDL_UpdateTexture(texture, nullptr, framebuffer.data(), width * CHANNELS);
 
     while (running) {
         while (SDL_PollEvent(&event)) {

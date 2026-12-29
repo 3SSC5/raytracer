@@ -11,6 +11,9 @@
 
 class Camera {
     private:
+        // How much of the image a fitted model can fill, leaving a small border.
+        static constexpr double FIT_MARGIN = 0.9;
+
         vec3 position;
         vec3 forward;
         vec3 right;
@@ -52,6 +55,6 @@ class Camera {
                 }
             }
 
-            zoom = 0.9 * std::min(aspect / max_x, 1 / max_y);
+            zoom = FIT_MARGIN * std::min(aspect / max_x, 1 / max_y);
         }
 };

@@ -17,7 +17,22 @@
 #include "triangle.hpp"
 #include "vec3.hpp"
 
-const int MAX_VALUE = 255;
+// Largest value of a colour channel in the output image.
+constexpr int MAX_VALUE = 255;
+
+// Share of the light that reaches every surface, even in shadow. The rest is diffuse.
+constexpr double AMBIENT = 0.1;
+constexpr double DIFFUSE = 0.9;
+
+// How far a shadow ray's start is moved off the surface.
+constexpr double SHADOW_NUDGE = 1e-4;
+
+// Higher powers keep the sky white further above the horizon.
+constexpr double SKY_POWER = 2.0;
+
+// Rays tried first in each pixel, and how close their colours (0 to 1) must be to stop there.
+constexpr std::size_t FIRST_RAYS = 4;
+constexpr double COLOR_TOLERANCE = 0.02;
 
 // Colour seen along a ray, each channel from 0 to 1. L points towards the light.
 vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
@@ -27,15 +42,15 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     vec3 color(1, 1, 1);
 
     if (record.hit) {
-        vec3 hitpoint = rayc.at(record.t) + (1e-4 * record.normal);
+        vec3 hitpoint = rayc.at(record.t) + (SHADOW_NUDGE * record.normal);
 
         if (bvh.hit(ray(hitpoint, L)).hit) {
-            return 0.1 * color;
+            return AMBIENT * color;
         }
-        return (0.1 + 0.9 * brightness) * color;
+        return (AMBIENT + DIFFUSE * brightness) * color;
     }
 
-    double percentBlue = std::pow((rayc.dir().y + 1) / 2.0, 2.0);
+    double percentBlue = std::pow((rayc.dir().y + 1) / 2.0, SKY_POWER);
     vec3 white(1.0, 1.0, 1.0);
     vec3 lightBlue(0.5, 0.7, 1.0);
 
@@ -55,8 +70,8 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
         return ray_color(camera.get_ray(x_window, y_window), bvh, L);
     };
 
-    if (grid.size() >= 4) {
-        for (; start < 4; start++) {
+    if (grid.size() >= FIRST_RAYS) {
+        for (; start < FIRST_RAYS; start++) {
             vec3 color_t = re_color(grid[start]);
             sum = sum + (color_t * MAX_VALUE);
             spread.grow(color_t);
@@ -65,8 +80,8 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
         vec3 distances = spread.hi - spread.lo;
         double axis = std::max({distances.x, distances.y, distances.z});
 
-        if (axis < 0.02) {
-            return (1.0 / 4.0) * sum;
+        if (axis < COLOR_TOLERANCE) {
+            return (1.0 / FIRST_RAYS) * sum;
         }
     }
 
