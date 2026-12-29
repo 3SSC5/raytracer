@@ -71,7 +71,7 @@ class Triangle {
             }
 
             output.normal = normalize(N);
-            output.shading_normal = (1 - output.u - output.w) * normalA + output.u * normalB + output.w * normalC;
+            output.shading_normal = normalize((1 - output.u - output.w) * normalA + output.u * normalB + output.w * normalC);
             output.hit = true;
 
             return output;
