@@ -94,5 +94,9 @@ class BVH {
         hit_record hit(const ray& casted) const {
             return search(casted, *root);
         }
+
+        aabb object() const {
+            return root->box;
+        }
         
 };

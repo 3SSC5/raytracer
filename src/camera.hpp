@@ -3,6 +3,9 @@
 #include "vec3.hpp"
 #include "ray.hpp"
 
+#include <cmath>
+#include <cstdlib>
+
 class Camera {
     private:
         vec3 position;
@@ -17,5 +20,31 @@ class Camera {
 
         ray get_ray(double x, double y) const {
             return ray(position, forward + ((1.0 / zoom) * x * right) + ((1.0 / zoom) * y * up));
+        }
+
+        void fit(const aabb& box, const double aspect) {
+            double max_x = 0;
+            double max_y = 0;
+
+            for (double cx : {box.lo.x, box.hi.x}) {
+                for (double cy : {box.lo.y, box.hi.y}) {
+                    for (double cz : {box.lo.z, box.hi.z}) {
+                        vec3 corner(cx, cy, cz);
+
+                        vec3 v = corner - position;
+                        double depth = dot(v, forward);
+
+                        if (depth < 0.0) {
+                            printf("Error, can't fit with camera inside object\n");
+                            std::exit(1);
+                        }
+
+                        max_x = std::max(max_x, std::fabs(dot(v, right)) / depth);
+                        max_y = std::max(max_y, std::fabs(dot(v, up)) / depth);
+                    }
+                }
+            }
+
+            zoom = 0.9 * std::min(aspect / max_x, 1 / max_y);
         }
 };

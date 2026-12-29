@@ -11,6 +11,8 @@ struct settings {
     std::size_t samples = 4;
     unsigned int threads = std::thread::hardware_concurrency();
     double zoom = 1.0;
+    bool fit = true;
+    bool at_entered = false;
 };
 
 inline void valid_size(int i) {
@@ -53,6 +55,7 @@ inline settings fill(int argc, char* argv[]) {
         }
         else if (option == "--at") {
             output.at = stov3(i, argc, argv);
+            output.at_entered = true;
             i += 4;
         }
         else if (option == "--light") {
@@ -74,6 +77,7 @@ inline settings fill(int argc, char* argv[]) {
         else if (option == "--zoom") {
             check(i, argc, argv, 1);
             output.zoom = std::stod(argv[i + 1]);
+            output.fit = false;
             i += 2;
         }
         else {

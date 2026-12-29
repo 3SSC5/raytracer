@@ -97,7 +97,15 @@ int main(int argc, char* argv[]) {
 
     std::atomic<int> next_row = 0;
 
+    if (!set.at_entered) {
+        set.at = 0.5 * (bvh.object().hi + bvh.object().lo);
+    }
+
     Camera camera(set.from, set.at, set.zoom);
+
+    if (set.fit) {
+        camera.fit(bvh.object(), aspect);
+    }
 
     auto job = [&]() {
         while (true) {
