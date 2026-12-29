@@ -97,7 +97,7 @@ int main(int argc, char* argv[]) {
 
     std::atomic<int> next_row = 0;
 
-    Camera camera(set.from, set.at);
+    Camera camera(set.from, set.at, set.zoom);
 
     auto job = [&]() {
         while (true) {
