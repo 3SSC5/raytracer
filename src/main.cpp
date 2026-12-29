@@ -4,6 +4,8 @@
 #include <cmath>
 #include <limits>
 #include <algorithm>
+#include <thread>
+#include <atomic>
 
 #include "ray.hpp"
 #include "triangle.hpp"
@@ -44,20 +46,20 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
 
 vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const std::size_t pixel_y,
                  const double aspect, const vec3& camera, const vec3& L, const BVH& bvh) {
-            vec3 sum;
+    vec3 sum;
 
-            for (const spot& sp : grid) {
-                const double x_window = ((2.0 * (pixel_x + sp.x) / WIDTH) - 1.0) * aspect;
-                const double y_window = -2.0 * (pixel_y + sp.y) / HEIGHT + 1.0;
-                const double z_window = -1.0;
+    for (const spot& sp : grid) {
+        const double x_window = ((2.0 * (pixel_x + sp.x) / WIDTH) - 1.0) * aspect;
+        const double y_window = -2.0 * (pixel_y + sp.y) / HEIGHT + 1.0;
+        const double z_window = -1.0;
 
-                const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
-                const ray casted(camera, windowPos - camera);
-                vec3 color_t = ray_color(casted, bvh, L);
-                sum = sum + (color_t * MAX_VALUE);
-            }
+        const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
+        const ray casted(camera, windowPos - camera);
+        vec3 color_t = ray_color(casted, bvh, L);
+        sum = sum + (color_t * MAX_VALUE);
+    }
 
-            return (1.0 / grid.size()) * sum;
+    return (1.0 / grid.size()) * sum;
 }
 
 int main(int argc, char* argv[]) {
@@ -94,13 +96,28 @@ int main(int argc, char* argv[]) {
     // Scale x by this so pixels come out square.
     const double aspect = static_cast<double>(WIDTH) / HEIGHT;
     std::vector<vec3> image(WIDTH * HEIGHT);
-
     std::vector<spot> grid = make_spots(4);
 
-    for (int i = 0; i < HEIGHT; i++) {
-        for (int j = 0; j < WIDTH; j++) {
-            image[i * WIDTH + j] = pixel_color(grid, j, i, aspect, camera, L, bvh);
+    std::atomic<int> next_row = 0;
+
+    auto job = [&]() {
+        while (true) {
+            unsigned int i = next_row++;
+            if (i >= HEIGHT) return;
+            for (std::size_t j = 0; j < WIDTH; j++) {
+                image[i * WIDTH + j] = pixel_color(grid, j, i, aspect, camera, L, bvh);
+            }
         }
+    };
+
+    std::vector<std::thread> workers;
+    std::size_t max_workers = std::max(1u, std::thread::hardware_concurrency());
+    for (std::size_t i = 0; i < max_workers; i++) {
+        workers.emplace_back(job);
+    }
+
+    for (std::thread& w : workers) {
+        w.join();
     }
 
     for (int i = 0; i < HEIGHT; i++) {
