@@ -27,10 +27,16 @@ class Triangle {
         vec3 normalC;
 
     public:
-        Triangle(const vec3& a, const vec3& b, const vec3& c) : A {a}, B {b}, C {c} {normalA = normalB = normalC = normalize(cross(b - a, c - a));}
-        Triangle(const vec3& a, const vec3& an, 
-                const vec3& b, const vec3& bn, 
-                const vec3& c, const vec3& cn) : A {a}, normalA {normalize(an)}, B {b}, normalB {normalize(bn)}, C {c}, normalC {normalize(cn)} {}
+        Triangle(const vec3& a, const vec3& b, const vec3& c) : A {a}, B {b}, C {c} {
+            normalA = normalB = normalC = normalize(cross(b - a, c - a));
+        }
+
+        Triangle(const vec3& a, const vec3& an,
+                 const vec3& b, const vec3& bn,
+                 const vec3& c, const vec3& cn)
+            : A {a}, normalA {normalize(an)},
+              B {b}, normalB {normalize(bn)},
+              C {c}, normalC {normalize(cn)} {}
 
         // Tests the ray against the triangle. Only hits on the front face count.
         hit_record hit(const ray& casted) const {
@@ -71,7 +77,8 @@ class Triangle {
             }
 
             output.normal = normalize(N);
-            output.shading_normal = normalize((1 - output.u - output.w) * normalA + output.u * normalB + output.w * normalC);
+            output.shading_normal = normalize(
+                (1 - output.u - output.w) * normalA + output.u * normalB + output.w * normalC);
             output.hit = true;
 
             return output;

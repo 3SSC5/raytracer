@@ -31,7 +31,6 @@ inline std::vector<spot> make_spots(std::size_t size) {
         output[2] = output[size * (size - 1)];
         output[size * (size - 1)] = temp;
 
-        
         temp = output[3];
         output[3] = output[size * size - 1];
         output[size * size - 1] = temp;

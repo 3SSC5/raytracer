@@ -39,16 +39,18 @@ class BVH {
             double axis = std::max({distances.x, distances.y, distances.z});
 
             if (axis == distances.x) {
-                std::sort(tris.begin() + start, tris.begin() + end, [](const Triangle& a, const Triangle& b) {return a.center().x < b.center().x;});
+                std::sort(tris.begin() + start, tris.begin() + end,
+                    [](const Triangle& a, const Triangle& b) { return a.center().x < b.center().x; });
             }
             else if (axis == distances.y) {
-                std::sort(tris.begin() + start, tris.begin() + end, [](const Triangle& a, const Triangle& b) {return a.center().y < b.center().y;});
+                std::sort(tris.begin() + start, tris.begin() + end,
+                    [](const Triangle& a, const Triangle& b) { return a.center().y < b.center().y; });
             }
-            else{
-                std::sort(tris.begin() + start, tris.begin() + end, [](const Triangle& a, const Triangle& b) {return a.center().z < b.center().z;});
+            else {
+                std::sort(tris.begin() + start, tris.begin() + end,
+                    [](const Triangle& a, const Triangle& b) { return a.center().z < b.center().z; });
             }
 
-            
             output->left_child = build(start, start + (end - start) / 2);
             output->right_child = build(start + (end - start) / 2, end);
 
@@ -89,7 +91,7 @@ class BVH {
         }
 
     public:
-        BVH (const std::vector<Triangle>& triangles): tris{triangles}, root{build(0, triangles.size())} {}
+        BVH(const std::vector<Triangle>& triangles) : tris {triangles}, root {build(0, triangles.size())} {}
 
         hit_record hit(const ray& casted) const {
             return search(casted, *root);
@@ -98,5 +100,4 @@ class BVH {
         aabb object() const {
             return root->box;
         }
-        
 };

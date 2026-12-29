@@ -43,7 +43,6 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
 vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const std::size_t pixel_y,
                  const double aspect, const Camera& camera, const vec3& L, const BVH& bvh, const settings& set) {
     vec3 sum;
-    
     aabb spread;
     std::size_t start = 0;
 
@@ -79,14 +78,14 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
 
 int main(int argc, char* argv[]) {
     if (argc < 3) {
-        std::cerr << "Usage: ./raytracer model.obj output.ppm [options]\n" << 
-        "--size W H      image size (default 640 400)\n" <<
-        "--from X Y Z    camera position (default 1.5 1.5 5)\n" <<
-        "--at X Y Z      point to look at (default: middle of the model)\n" <<
-        "--zoom N        zoom level (default: fit the model)\n" <<
-        "--light X Y Z   direction towards the light (default 3 4 2)\n" <<
-        "--samples N     N x N rays per pixel (default 4)\n" <<
-        "--threads N     number of threads (default: all)\n";
+        std::cerr << "Usage: ./raytracer model.obj output.ppm [options]\n"
+                  << "--size W H      image size (default 640 400)\n"
+                  << "--from X Y Z    camera position (default 1.5 1.5 5)\n"
+                  << "--at X Y Z      point to look at (default: middle of the model)\n"
+                  << "--zoom N        zoom level (default: fit the model)\n"
+                  << "--light X Y Z   direction towards the light (default 3 4 2)\n"
+                  << "--samples N     N x N rays per pixel (default 4)\n"
+                  << "--threads N     number of threads (default: all)\n";
         return 1;
     }
 
@@ -103,7 +102,7 @@ int main(int argc, char* argv[]) {
     BVH bvh(triangles);
 
     const double aspect = static_cast<double>(set.size_x) / set.size_y;
-    
+
     if (!set.at_entered) {
         set.at = 0.5 * (bvh.object().hi + bvh.object().lo);
     }
@@ -135,7 +134,10 @@ int main(int argc, char* argv[]) {
     auto job = [&]() {
         while (true) {
             unsigned int i = next_row++;
-            if (i >= set.size_y) return;
+            if (i >= set.size_y) {
+                return;
+            }
+
             for (std::size_t j = 0; j < set.size_x; j++) {
                 image[i * set.size_x + j] = pixel_color(grid, j, i, aspect, camera, set.light, bvh, set);
             }
@@ -156,8 +158,8 @@ int main(int argc, char* argv[]) {
         for (std::size_t j = 0; j < set.size_x; j++) {
             vec3 color = image[i * set.size_x + j];
             file << static_cast<int>(color.x) << " "
-            << static_cast<int>(color.y) << " " <<
-            static_cast<int>(color.z) <<  " ";
+                 << static_cast<int>(color.y) << " "
+                 << static_cast<int>(color.z) << " ";
         }
 
         file << "\n";
