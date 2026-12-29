@@ -119,8 +119,8 @@ int main(int argc, char* argv[]) {
         w.join();
     }
 
-    for (int i = 0; i < set.size_y; i++) {
-        for (int j = 0; j < set.size_x; j++) {
+    for (std::size_t i = 0; i < set.size_y; i++) {
+        for (std::size_t j = 0; j < set.size_x; j++) {
             vec3 color = image[i * set.size_x + j];
             file << static_cast<int>(color.x) << " "
             << static_cast<int>(color.y) << " " <<
