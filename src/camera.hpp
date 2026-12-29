@@ -2,8 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
 #include <cstdlib>
+#include <iostream>
 
 #include "aabb.hpp"
 #include "ray.hpp"
@@ -45,7 +45,8 @@ class Camera {
                         double depth = dot(v, forward);
 
                         if (depth <= 0.0) {
-                            printf("Error, can't fit with camera inside object\n");
+                            std::cerr << "Can't fit the model: part of it is level with or behind the camera. "
+                                      << "Move the camera with --from, or set --zoom\n";
                             std::exit(1);
                         }
 

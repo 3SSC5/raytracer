@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
     file >> magic >> width >> height >> maxval;
 
     if (!file || magic != "P3" || width <= 0 || height <= 0 || maxval != MAX_VALUE) {
-        std::cerr << "Wrong ppm or file type\n";
+        std::cerr << argv[1] << " is not a plain-text (P3) PPM with a maximum value of " << MAX_VALUE << "\n";
         return 1;
     }
 
@@ -48,7 +48,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (!file) {
-        std::cerr << "File ended early or has bad data\n";
+        std::cerr << argv[1] << " ends early or has bad pixel data\n";
         return 1;
     }
 
@@ -63,7 +63,7 @@ int main(int argc, char* argv[]) {
         width, height, 0);
 
     if (window == nullptr) {
-        std::cerr << "Window failed: " << SDL_GetError() << "\n";
+        std::cerr << "Could not create the window: " << SDL_GetError() << "\n";
         SDL_Quit();
         return 1;
     }
@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
     SDL_Renderer* renderer = SDL_CreateRenderer(window, -1, 0);
 
     if (renderer == nullptr) {
-        std::cerr << "Renderer failed: " << SDL_GetError() << "\n";
+        std::cerr << "Could not create the renderer: " << SDL_GetError() << "\n";
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 1;
@@ -82,7 +82,7 @@ int main(int argc, char* argv[]) {
         SDL_TEXTUREACCESS_STREAMING, width, height);
 
     if (texture == nullptr) {
-        std::cerr << "Texture failed: " << SDL_GetError() << "\n";
+        std::cerr << "Could not create the texture: " << SDL_GetError() << "\n";
         SDL_DestroyRenderer(renderer);
         SDL_DestroyWindow(window);
         SDL_Quit();

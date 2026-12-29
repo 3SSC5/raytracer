@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -22,16 +21,27 @@ struct settings {
     bool at_entered = false;
 };
 
-inline void need_at_least_one(int i) {
-    if (i < 1) {
-        printf("Sizes can't be negative\n");
+inline void print_usage() {
+    std::cerr << "Usage: ./raytracer model.obj output.ppm [options]\n"
+              << "--size W H      image size (default 640 400)\n"
+              << "--from X Y Z    camera position (default 1.5 1.5 5)\n"
+              << "--at X Y Z      point to look at (default: middle of the model)\n"
+              << "--zoom N        zoom level (default: fit the model)\n"
+              << "--light X Y Z   direction towards the light (default 3 4 2)\n"
+              << "--samples N     N x N rays per pixel (default 4)\n"
+              << "--threads N     number of threads (default: all)\n";
+}
+
+inline void need_at_least_one(const std::string& option, int value) {
+    if (value < 1) {
+        std::cerr << option << " must be at least 1, but got " << value << "\n";
         std::exit(1);
     }
 }
 
 inline void need_values(std::size_t i, std::size_t argc, char* argv[], std::size_t needed) {
     if (i + needed >= argc) {
-        std::cout << argv[i] << " needs " << needed << " numbers." << "\n";
+        std::cerr << argv[i] << " needs " << needed << (needed == 1 ? " number" : " numbers") << " after it\n";
         std::exit(1);
     }
 }
@@ -49,8 +59,8 @@ inline settings parse_settings(int argc, char* argv[]) {
 
         if (option == "--size") {
             need_values(i, argc, argv, 2);
-            need_at_least_one(std::stoi(argv[i + 1]));
-            need_at_least_one(std::stoi(argv[i + 2]));
+            need_at_least_one(option, std::stoi(argv[i + 1]));
+            need_at_least_one(option, std::stoi(argv[i + 2]));
 
             output.size_x = std::stoi(argv[i + 1]);
             output.size_y = std::stoi(argv[i + 2]);
@@ -71,20 +81,20 @@ inline settings parse_settings(int argc, char* argv[]) {
         }
         else if (option == "--samples") {
             need_values(i, argc, argv, 1);
-            need_at_least_one(std::stoi(argv[i + 1]));
+            need_at_least_one(option, std::stoi(argv[i + 1]));
             output.samples = std::stoi(argv[i + 1]);
             i += 2;
         }
         else if (option == "--threads") {
             need_values(i, argc, argv, 1);
-            need_at_least_one(std::stoi(argv[i + 1]));
+            need_at_least_one(option, std::stoi(argv[i + 1]));
             output.threads = static_cast<unsigned int>(std::stoi(argv[i + 1]));
             i += 2;
         }
         else if (option == "--zoom") {
             need_values(i, argc, argv, 1);
             if (std::stod(argv[i + 1]) <= 0) {
-                printf("Zoom cant be 0.0 or negative\n");
+                std::cerr << option << " must be more than 0, but got " << argv[i + 1] << "\n";
                 std::exit(1);
             }
             output.zoom = std::stod(argv[i + 1]);
@@ -92,7 +102,8 @@ inline settings parse_settings(int argc, char* argv[]) {
             i += 2;
         }
         else {
-            std::cout << "Erroneous inputs: " << option << "?" << "\n";
+            std::cerr << "Unknown option: " << option << "\n";
+            print_usage();
             std::exit(1);
         }
     }

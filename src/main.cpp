@@ -95,14 +95,7 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
 
 int main(int argc, char* argv[]) {
     if (argc < 3) {
-        std::cerr << "Usage: ./raytracer model.obj output.ppm [options]\n"
-                  << "--size W H      image size (default 640 400)\n"
-                  << "--from X Y Z    camera position (default 1.5 1.5 5)\n"
-                  << "--at X Y Z      point to look at (default: middle of the model)\n"
-                  << "--zoom N        zoom level (default: fit the model)\n"
-                  << "--light X Y Z   direction towards the light (default 3 4 2)\n"
-                  << "--samples N     N x N rays per pixel (default 4)\n"
-                  << "--threads N     number of threads (default: all)\n";
+        print_usage();
         return 1;
     }
 
@@ -133,7 +126,7 @@ int main(int argc, char* argv[]) {
     std::ofstream file(argv[2]);
 
     if (!file.is_open()) {
-        std::cerr << "Error creating file\n";
+        std::cerr << "Could not create " << argv[2] << "\n";
         return 1;
     }
 
