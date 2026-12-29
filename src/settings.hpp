@@ -8,6 +8,7 @@
 
 #include "vec3.hpp"
 
+// Everything the command-line options can change, with the defaults.
 struct settings {
     std::size_t size_x = 640;
     std::size_t size_y = 400;
@@ -17,8 +18,8 @@ struct settings {
     std::size_t samples = 4;
     unsigned int threads = std::thread::hardware_concurrency();
     double zoom = 1.0;
-    bool fit = true;
-    bool at_entered = false;
+    bool fit = true;            // work out the zoom from the model; --zoom turns this off
+    bool at_entered = false;    // if not, the camera looks at the middle of the model
 };
 
 inline void print_usage() {
@@ -32,6 +33,7 @@ inline void print_usage() {
               << "--threads N     number of threads (default: all)\n";
 }
 
+// Exits with an error if the value is below 1.
 inline void need_at_least_one(const std::string& option, int value) {
     if (value < 1) {
         std::cerr << option << " must be at least 1, but got " << value << "\n";
@@ -39,6 +41,7 @@ inline void need_at_least_one(const std::string& option, int value) {
     }
 }
 
+// Exits with an error if fewer than needed arguments follow the option at argv[i].
 inline void need_values(std::size_t i, std::size_t argc, char* argv[], std::size_t needed) {
     if (i + needed >= argc) {
         std::cerr << argv[i] << " needs " << needed << (needed == 1 ? " number" : " numbers") << " after it\n";
@@ -46,12 +49,14 @@ inline void need_values(std::size_t i, std::size_t argc, char* argv[], std::size
     }
 }
 
+// Reads the three numbers after the option at argv[i].
 inline vec3 read_vec3(int i, int argc, char* argv[]) {
     need_values(i, argc, argv, 3);
     vec3 output(std::stod(argv[i + 1]), std::stod(argv[i + 2]), std::stod(argv[i + 3]));
     return output;
 }
 
+// Reads the options, which start after the program name and the two filenames.
 inline settings parse_settings(int argc, char* argv[]) {
     settings output;
     for (int i = 3; i < argc;) {

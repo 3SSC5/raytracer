@@ -10,7 +10,7 @@
 #include "triangle.hpp"
 #include "vec3.hpp"
 
-// Reads the vertices ("v") and faces ("f") of an OBJ file as triangles.
+// Reads the vertices ("v"), normals ("vn") and faces ("f") of an OBJ file as triangles.
 // Other line types are ignored. Returns an empty list if the file can't be opened.
 inline std::vector<Triangle> load_obj(const std::string& file_name) {
     std::ifstream file(file_name);
@@ -44,8 +44,9 @@ inline std::vector<Triangle> load_obj(const std::string& file_name) {
             std::vector<int> c_normals;
             std::string point;
 
-            // A corner can be written "v", "v/vt" or "v/vt/vn". std::stoi stops
-            // at the first '/', so this keeps just the vertex index.
+            // A corner can be written "v", "v/vt", "v//vn" or "v/vt/vn". std::stoi
+            // stops at the first '/', which gives the vertex. Two slashes mean there
+            // is also a normal, after the last one.
             while (iss >> point) {
                 shape.push_back(std::stoi(point));
                 if (point.rfind('/') != point.find('/')) {
@@ -54,7 +55,8 @@ inline std::vector<Triangle> load_obj(const std::string& file_name) {
             }
 
             // Split a face with n corners into a fan of n - 2 triangles that
-            // share the first corner. OBJ indices start at 1, hence the - 1.
+            // share the first corner. OBJ indices start at 1, hence the - 1. The
+            // normals are only used if every corner has one.
             if (c_normals.size() == shape.size()) {
                 for (std::size_t i = 1; i + 1 < shape.size(); i++) {
                     output.emplace_back(

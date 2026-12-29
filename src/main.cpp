@@ -27,7 +27,7 @@ constexpr double DIFFUSE = 0.9;
 // How far a shadow ray's start is moved off the surface.
 constexpr double SHADOW_NUDGE = 1e-4;
 
-// Higher powers keep the sky white further above the horizon.
+// Above 1, so the blue builds up slowly towards the top of the sky.
 constexpr double SKY_POWER = 2.0;
 
 // Rays tried first in each pixel, and how close their colours (0 to 1) must be to stop there.
@@ -42,14 +42,20 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     vec3 color(1, 1, 1);
 
     if (record.hit) {
+        // Rounding can put the hit point just below the surface, where the surface
+        // would shadow itself. Nudging it out along the normal prevents that.
         vec3 hitpoint = rayc.at(record.t) + (SHADOW_NUDGE * record.normal);
 
         if (bvh.hit(ray(hitpoint, L)).hit) {
             return AMBIENT * color;
         }
+
+        // Lambertian shading: surfaces get brighter the more directly they face the
+        // light. Ambient stands in for bounced light, so nothing is fully black.
         return (AMBIENT + DIFFUSE * brightness) * color;
     }
 
+    // The ray hit nothing, so show the sky: white low down, blue higher up.
     double percentBlue = std::pow((rayc.dir().y + 1) / 2.0, SKY_POWER);
     vec3 white(1.0, 1.0, 1.0);
     vec3 lightBlue(0.5, 0.7, 1.0);
@@ -57,12 +63,15 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     return ((1.0 - percentBlue) * white) + (percentBlue * lightBlue);
 }
 
+// Average colour of a pixel, each channel from 0 to MAX_VALUE.
 vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const std::size_t pixel_y,
                  const double aspect, const Camera& camera, const vec3& L, const BVH& bvh, const settings& set) {
     vec3 sum;
     aabb spread;
     std::size_t start = 0;
 
+    // Traces a ray through one spot in the pixel. y is flipped because rows count
+    // down from the top of the image, but the camera's y points up.
     auto spot_color = [&](const spot& sp) {
         const double x_window = ((2.0 * (pixel_x + sp.x) / set.size_x) - 1.0) * aspect;
         const double y_window = -2.0 * (pixel_y + sp.y) / set.size_y + 1.0;
@@ -70,6 +79,8 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
         return ray_color(camera.get_ray(x_window, y_window), bvh, L);
     };
 
+    // If the first few rays nearly agree, the pixel is probably plain, so more rays
+    // would cost time without changing it much. Otherwise, carry on with the rest.
     if (grid.size() >= FIRST_RAYS) {
         for (; start < FIRST_RAYS; start++) {
             vec3 color_t = spot_color(grid[start]);
@@ -111,6 +122,7 @@ int main(int argc, char* argv[]) {
 
     BVH bvh(triangles);
 
+    // Scale x by this so pixels come out square.
     const double aspect = static_cast<double>(set.size_x) / set.size_y;
 
     if (!set.at_entered) {
@@ -135,12 +147,14 @@ int main(int argc, char* argv[]) {
     file << set.size_x << " " << set.size_y << "\n";
     file << MAX_VALUE << "\n";
 
-    // Scale x by this so pixels come out square.
     std::vector<vec3> image(set.size_x * set.size_y);
     std::vector<spot> grid = make_spots(set.samples);
 
+    // Each thread takes the next row from this counter when it finishes one, so none
+    // sit idle while others do harder rows. It is atomic so no row is taken twice.
     std::atomic<int> next_row = 0;
 
+    // Threads never write to the same pixel, so the image needs no lock.
     auto job = [&]() {
         while (true) {
             unsigned int i = next_row++;
@@ -155,6 +169,8 @@ int main(int argc, char* argv[]) {
     };
 
     std::vector<std::thread> workers;
+
+    // The default thread count is 0 if the system can't tell how many cores it has.
     std::size_t max_workers = std::max(1u, set.threads);
     for (std::size_t i = 0; i < max_workers; i++) {
         workers.emplace_back(job);

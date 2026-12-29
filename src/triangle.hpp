@@ -7,11 +7,11 @@
 // What a ray hit, if anything.
 struct hit_record {
     bool hit = false;
-    double t = 0.0;     // distance along the ray
-    vec3 normal;        // unit normal of the triangle
-    double u = 0.0;     // barycentric weight of corner B
-    double w = 0.0;     // barycentric weight of corner C
-    vec3 shading_normal;
+    double t = 0.0;         // distance along the ray
+    vec3 normal;            // unit normal of the flat triangle
+    double u = 0.0;         // barycentric weight of corner B
+    double w = 0.0;         // barycentric weight of corner C
+    vec3 shading_normal;    // blend of the corner normals, used for lighting
 };
 
 // A triangle with corners A, B, C. Corners listed counter-clockwise (as seen
@@ -29,10 +29,12 @@ class Triangle {
         vec3 normalC;
 
     public:
+        // Without corner normals, every corner uses the flat one, so shading is flat too.
         Triangle(const vec3& a, const vec3& b, const vec3& c) : A {a}, B {b}, C {c} {
             normalA = normalB = normalC = normalize(cross(b - a, c - a));
         }
 
+        // With corner normals, shading blends between them so the surface looks curved.
         Triangle(const vec3& a, const vec3& an,
                  const vec3& b, const vec3& bn,
                  const vec3& c, const vec3& cn)
@@ -86,6 +88,7 @@ class Triangle {
             return output;
         }
 
+        // Smallest box around the triangle.
         aabb box() const {
             aabb output;
             output.grow(A);
@@ -95,6 +98,7 @@ class Triangle {
             return output;
         }
 
+        // Average of the corners. The BVH sorts triangles by this.
         vec3 center() const {
             return (1.0 / 3.0) * (A + B + C);
         }

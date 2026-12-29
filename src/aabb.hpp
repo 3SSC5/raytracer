@@ -6,6 +6,7 @@
 #include "ray.hpp"
 #include "vec3.hpp"
 
+// An axis-aligned bounding box, from its lowest corner to its highest.
 class aabb {
     public:
         vec3 lo;
@@ -16,8 +17,10 @@ class aabb {
         // Allows for rounding when a ray only just touches the box.
         static constexpr double EPSILON = 1e-9;
 
+        // Starts inside out, so the first thing added always sets both corners.
         aabb() : lo {inf, inf, inf}, hi {-inf, -inf, -inf} {}
 
+        // Expand the box just enough to include a point or another box.
         void grow(const vec3& point) {
             lo.x = std::min(lo.x, point.x);
             lo.y = std::min(lo.y, point.y);
@@ -38,7 +41,11 @@ class aabb {
             hi.z = std::max(hi.z, box.hi.z);
         }
 
+        // Whether the ray passes through the box.
         bool hit(const ray& casted) const {
+            // Work out when the ray crosses the two planes on each axis. It is inside the
+            // box only while it is between both planes on all three axes, so it must enter
+            // the last pair before it leaves the first.
             vec3 lo_t = lo - casted.origin;
             vec3 hi_t = hi - casted.origin;
 
