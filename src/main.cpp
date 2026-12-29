@@ -63,7 +63,7 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
     aabb spread;
     std::size_t start = 0;
 
-    auto re_color = [&](const spot& sp) {
+    auto spot_color = [&](const spot& sp) {
         const double x_window = ((2.0 * (pixel_x + sp.x) / set.size_x) - 1.0) * aspect;
         const double y_window = -2.0 * (pixel_y + sp.y) / set.size_y + 1.0;
 
@@ -72,21 +72,21 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
 
     if (grid.size() >= FIRST_RAYS) {
         for (; start < FIRST_RAYS; start++) {
-            vec3 color_t = re_color(grid[start]);
+            vec3 color_t = spot_color(grid[start]);
             sum = sum + (color_t * MAX_VALUE);
             spread.grow(color_t);
         }
 
         vec3 distances = spread.hi - spread.lo;
-        double axis = std::max({distances.x, distances.y, distances.z});
+        double biggest_gap = std::max({distances.x, distances.y, distances.z});
 
-        if (axis < COLOR_TOLERANCE) {
+        if (biggest_gap < COLOR_TOLERANCE) {
             return (1.0 / FIRST_RAYS) * sum;
         }
     }
 
     for (; start < grid.size(); start++) {
-        vec3 color_t = re_color(grid[start]);
+        vec3 color_t = spot_color(grid[start]);
         sum = sum + (color_t * MAX_VALUE);
     }
 
@@ -106,7 +106,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    settings set = fill(argc, argv);
+    settings set = parse_settings(argc, argv);
 
     std::vector<Triangle> triangles;
     triangles = load_obj(argv[1]);
@@ -121,13 +121,13 @@ int main(int argc, char* argv[]) {
     const double aspect = static_cast<double>(set.size_x) / set.size_y;
 
     if (!set.at_entered) {
-        set.at = 0.5 * (bvh.object().hi + bvh.object().lo);
+        set.at = 0.5 * (bvh.bounds().hi + bvh.bounds().lo);
     }
 
     Camera camera(set.from, set.at, set.zoom);
 
     if (set.fit) {
-        camera.fit(bvh.object(), aspect);
+        camera.fit(bvh.bounds(), aspect);
     }
 
     std::ofstream file(argv[2]);

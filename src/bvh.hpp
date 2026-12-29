@@ -45,13 +45,13 @@ class BVH {
             }
 
             vec3 distances = output->box.hi - output->box.lo;
-            double axis = std::max({distances.x, distances.y, distances.z});
+            double longest = std::max({distances.x, distances.y, distances.z});
 
-            if (axis == distances.x) {
+            if (longest == distances.x) {
                 std::sort(tris.begin() + start, tris.begin() + end,
                     [](const Triangle& a, const Triangle& b) { return a.center().x < b.center().x; });
             }
-            else if (axis == distances.y) {
+            else if (longest == distances.y) {
                 std::sort(tris.begin() + start, tris.begin() + end,
                     [](const Triangle& a, const Triangle& b) { return a.center().y < b.center().y; });
             }
@@ -105,7 +105,7 @@ class BVH {
             return search(casted, *root);
         }
 
-        aabb object() const {
+        aabb bounds() const {
             return root->box;
         }
 };
