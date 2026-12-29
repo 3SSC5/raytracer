@@ -90,7 +90,7 @@ inline settings fill(int argc, char* argv[]) {
             i += 2;
         }
         else {
-            printf("Erroneous inputs\n");
+            std::cout << "Erroneous inputs: " << option << "?" << "\n";
             std::exit(1);
         }
     }
