@@ -1,12 +1,14 @@
 #pragma once
 
-#include "triangle.hpp"
-
+#include <cstddef>
 #include <fstream>
-#include <vector>
-#include <sstream>
 #include <iostream>
+#include <sstream>
 #include <string>
+#include <vector>
+
+#include "triangle.hpp"
+#include "vec3.hpp"
 
 // Reads the vertices ("v") and faces ("f") of an OBJ file as triangles.
 // Other line types are ignored. Returns an empty list if the file can't be opened.

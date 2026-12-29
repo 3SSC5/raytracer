@@ -1,8 +1,9 @@
+#include <fstream>
 #include <iostream>
 #include <string>
-#include <SDL2/SDL.h>
 #include <vector>
-#include <fstream>
+
+#include <SDL2/SDL.h>
 
 // Shows a plain-text (P3) PPM image in a window. Usage: ./viewer image.ppm
 int main(int argc, char* argv[]) {

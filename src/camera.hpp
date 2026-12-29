@@ -1,13 +1,13 @@
 #pragma once
 
-#include "vec3.hpp"
-#include "ray.hpp"
-#include "aabb.hpp"
-
 #include <algorithm>
-#include <cstdio>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+
+#include "aabb.hpp"
+#include "ray.hpp"
+#include "vec3.hpp"
 
 class Camera {
     private:

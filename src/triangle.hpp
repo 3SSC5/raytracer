@@ -1,9 +1,8 @@
 #pragma once
 
-#include "vec3.hpp"
-#include "ray.hpp"
 #include "aabb.hpp"
-#include <cmath>
+#include "ray.hpp"
+#include "vec3.hpp"
 
 // What a ray hit, if anything.
 struct hit_record {

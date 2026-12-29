@@ -1,12 +1,15 @@
 #pragma once
 
-#include <vector>
-#include <memory>
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <memory>
+#include <vector>
 
 #include "aabb.hpp"
+#include "ray.hpp"
 #include "triangle.hpp"
+#include "vec3.hpp"
 
 struct node {
     aabb box;

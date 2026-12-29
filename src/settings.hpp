@@ -1,11 +1,13 @@
 #pragma once
 
-#include "vec3.hpp"
-
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <thread>
-#include <cstdlib>
+
+#include "vec3.hpp"
 
 struct settings {
     std::size_t size_x = 640;

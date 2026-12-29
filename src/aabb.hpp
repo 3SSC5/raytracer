@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <limits>
 
-#include "vec3.hpp"
 #include "ray.hpp"
+#include "vec3.hpp"
 
 class aabb {
     public:
