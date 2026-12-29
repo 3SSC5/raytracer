@@ -21,8 +21,6 @@ const int MAX_VALUE = 255;
 vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     hit_record record = bvh.hit(rayc);
 
-    // Diffuse (Lambertian) shading: a surface is brightest when it faces the
-    // light and gets darker with the cosine of the angle away from it.
     double brightness = std::max(0.0, dot(record.shading_normal, L));
     vec3 color(1, 1, 1);
 
@@ -35,8 +33,6 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
         return (0.1 + 0.9 * brightness) * color;
     }
 
-    // Nothing was hit, so show the sky. dir().y goes from -1 (down) to 1 (up);
-    // squaring keeps it whiter near the horizon.
     double percentBlue = std::pow((rayc.dir().y + 1) / 2.0, 2.0);
     vec3 white(1.0, 1.0, 1.0);
     vec3 lightBlue(0.5, 0.7, 1.0);
@@ -47,13 +43,34 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
 vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const std::size_t pixel_y,
                  const double aspect, const Camera& camera, const vec3& L, const BVH& bvh, const settings& set) {
     vec3 sum;
+    
+    aabb spread;
+    std::size_t start = 0;
 
-    for (const spot& sp : grid) {
+    auto re_color = [&](const spot& sp) {
         const double x_window = ((2.0 * (pixel_x + sp.x) / set.size_x) - 1.0) * aspect;
         const double y_window = -2.0 * (pixel_y + sp.y) / set.size_y + 1.0;
 
-        const ray casted = camera.get_ray(x_window, y_window);
-        vec3 color_t = ray_color(casted, bvh, L);
+        return ray_color(camera.get_ray(x_window, y_window), bvh, L);
+    };
+
+    if (grid.size() >= 4) {
+        for (; start < 4; start++) {
+            vec3 color_t = re_color(grid[start]);
+            sum = sum + (color_t * MAX_VALUE);
+            spread.grow(color_t);
+        }
+
+        vec3 distances = spread.hi - spread.lo;
+        double axis = std::max({distances.x, distances.y, distances.z});
+
+        if (axis < 0.02) {
+            return (1.0 / 4.0) * sum;
+        }
+    }
+
+    for (; start < grid.size(); start++) {
+        vec3 color_t = re_color(grid[start]);
         sum = sum + (color_t * MAX_VALUE);
     }
 

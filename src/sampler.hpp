@@ -22,5 +22,20 @@ inline std::vector<spot> make_spots(std::size_t size) {
         }
     }
 
+    if (size >= 2) {
+        spot temp = output[1];
+        output[1] = output[size - 1];
+        output[size - 1] = temp;
+
+        temp = output[2];
+        output[2] = output[size * (size - 1)];
+        output[size * (size - 1)] = temp;
+
+        
+        temp = output[3];
+        output[3] = output[size * size - 1];
+        output[size * size - 1] = temp;
+    }
+
     return output;
 }
