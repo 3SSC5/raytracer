@@ -78,13 +78,6 @@ int main(int argc, char* argv[]) {
 
     BVH bvh(triangles);
 
-    std::ofstream file(argv[2]);
-
-    if (!file.is_open()) {
-        std::cerr << "Error creating file\n";
-        return 1;
-    }
-    
     const double aspect = static_cast<double>(set.size_x) / set.size_y;
     
     if (!set.at_entered) {
@@ -95,6 +88,13 @@ int main(int argc, char* argv[]) {
 
     if (set.fit) {
         camera.fit(bvh.object(), aspect);
+    }
+
+    std::ofstream file(argv[2]);
+
+    if (!file.is_open()) {
+        std::cerr << "Error creating file\n";
+        return 1;
     }
 
     // PPM header: plain-text format, image size, maximum channel value.
