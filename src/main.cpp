@@ -12,6 +12,7 @@
 #include "objLoader.hpp"
 #include "bvh.hpp"
 #include "sampler.hpp"
+#include "camera.hpp"
 
 const int MAX_VALUE = 255;
 const int WIDTH = 2560;
@@ -45,16 +46,14 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
 }
 
 vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const std::size_t pixel_y,
-                 const double aspect, const vec3& camera, const vec3& L, const BVH& bvh) {
+                 const double aspect, const Camera& camera, const vec3& L, const BVH& bvh) {
     vec3 sum;
 
     for (const spot& sp : grid) {
         const double x_window = ((2.0 * (pixel_x + sp.x) / WIDTH) - 1.0) * aspect;
         const double y_window = -2.0 * (pixel_y + sp.y) / HEIGHT + 1.0;
-        const double z_window = -1.0;
 
-        const vec3 windowPos = camera + vec3(x_window, y_window, z_window);
-        const ray casted(camera, windowPos - camera);
+        const ray casted = camera.get_ray(x_window, y_window);
         vec3 color_t = ray_color(casted, bvh, L);
         sum = sum + (color_t * MAX_VALUE);
     }
@@ -63,7 +62,6 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
 }
 
 int main(int argc, char* argv[]) {
-    const vec3 camera(1.5, 1.5, 5);
     vec3 L = normalize(vec3(3, 4, 2));
 
     if (argc < 3) {
@@ -99,6 +97,8 @@ int main(int argc, char* argv[]) {
     std::vector<spot> grid = make_spots(4);
 
     std::atomic<int> next_row = 0;
+
+    Camera camera(vec3(1.5, 1.5, 5.0), vec3(1.5, 1.5, 0.0));
 
     auto job = [&]() {
         while (true) {
