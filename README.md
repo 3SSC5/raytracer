@@ -11,6 +11,7 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 - **OBJ loading**, including corner normals and faces with more than three corners
 - **Ray-triangle intersection** using a plane test and barycentric coordinates
 - **A bounding volume hierarchy (BVH)**, so each ray skips almost all of the triangles
+- **Multithreading**, with every core rendering rows at once
 - **Antialiasing** with 16 rays per pixel, spread out using stratified sampling
 - **Diffuse (Lambertian) shading** from a directional light, with a little ambient light
 - **Smooth shading**, by blending the normals at a triangle's corners
@@ -21,7 +22,18 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ## Performance
 
-Rendering the teapot above (2,920 triangles) at 2560 × 1600, on one core of a 2.3 GHz Intel Xeon. These were measured before shadows and smooth shading were added:
+All renders are of the teapot above (2,920 triangles) at 2560 × 1600.
+
+**Multithreading:** the full render, with 16 rays per pixel, shadows and smooth shading, on an AMD Ryzen 7 250 (8 cores, 16 threads):
+
+| Threads | Time |
+|---|---|
+| 1 | 19.6 s |
+| 16 | 3.4 s |
+
+That's **5.7 times faster**. Threads take the next unrendered row from a shared atomic counter, so none of them sit idle while others work through the harder parts of the image.
+
+**BVH:** measured before shadows and smooth shading were added, on one core of a 2.3 GHz Intel Xeon:
 
 | Version | Rays per pixel | Time |
 |---|---|---|
@@ -40,7 +52,7 @@ You need a C++17 compiler. The viewer also needs SDL2.
 sudo apt install build-essential libsdl2-dev
 
 mkdir -p build
-g++ -std=c++17 -O3 src/main.cpp -o build/raytracer
+g++ -std=c++17 -O3 -pthread src/main.cpp -o build/raytracer
 g++ -std=c++17 -O3 sdl-render/viewer.cpp -o build/viewer -lSDL2
 ```
 
@@ -91,5 +103,5 @@ Each box is split in two by sorting its triangles along its longest side and cut
 - [x] Antialiasing
 - [x] Shadows
 - [x] Smooth shading
-- [ ] Multithreading
+- [x] Multithreading
 - [ ] A camera that can be aimed
