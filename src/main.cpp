@@ -35,34 +35,13 @@ constexpr double SKY_POWER = 2.0;
 constexpr std::size_t FIRST_RAYS = 4;
 constexpr double COLOR_TOLERANCE = 0.02;
 
-double gamma(const double channel) {
+double to_screen(const double channel) {
     double scale = (1.0 / MAX_VALUE) * channel;
     scale = std::pow(scale, 1.0 / 2.2);
     return scale * MAX_VALUE;
 }
 
-
-// Colour seen along a ray, each channel from 0 to 1. L points towards the light.
-vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
-    hit_record record = bvh.hit(rayc);
-
-    double brightness = std::max(0.0, dot(record.shading_normal, L));
-    vec3 color(1, 1, 1);
-
-    if (record.hit) {
-        // Rounding can put the hit point just below the surface, where the surface
-        // would shadow itself. Nudging it out along the normal prevents that.
-        vec3 hitpoint = rayc.at(record.t) + (SHADOW_NUDGE * record.normal);
-
-        if (bvh.hit(ray(hitpoint, L)).hit) {
-            return AMBIENT * color;
-        }
-
-        // Lambertian shading: surfaces get brighter the more directly they face the
-        // light. Ambient stands in for bounced light, so nothing is fully black.
-        return (AMBIENT + DIFFUSE * brightness) * color;
-    }
-
+vec3 sky_color(const ray& rayc) {
     // The ray hit nothing, so show the sky: white low down, blue higher up.
     double percentBlue = std::pow((rayc.dir().y + 1) / 2.0, SKY_POWER);
     vec3 white(1.0, 1.0, 1.0);
@@ -71,9 +50,41 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     return ((1.0 - percentBlue) * white) + (percentBlue * lightBlue);
 }
 
+// Colour seen along a ray, each channel from 0 to 1. L points towards the light.
+vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L, const vec3& floor_center, const double model_diameter) {
+    hit_record record = bvh.hit(rayc);
+
+    double brightness = AMBIENT;
+    vec3 color(1, 1, 1);
+
+    if (record.hit) {
+        // Rounding can put the hit point just below the surface, where the surface
+        // would shadow itself. Nudging it out along the normal prevents that.
+        vec3 hitpoint = rayc.at(record.t) + (SHADOW_NUDGE * record.normal);
+
+        double distance = length(vec3(hitpoint.x, 0.0, hitpoint.z) - vec3(floor_center.x, 0.0, floor_center.z)) - model_diameter;
+        double ratio = 0.0;
+
+        if (distance >= 0) {
+            ratio = std::min(distance / (5.0 * model_diameter), 1.0);
+        }
+
+        if (!bvh.hit(ray(hitpoint, L)).hit) {
+            brightness += DIFFUSE * std::max(0.0, dot(record.shading_normal, L));
+        }
+
+        // Lambertian shading: surfaces get brighter the more directly they face the
+        // light. Ambient stands in for bounced light, so nothing is fully black.
+        return ((1 - ratio) * brightness * color) + ratio * sky_color(rayc);
+    }
+
+    return sky_color(rayc);
+}
+
 // Average colour of a pixel, each channel from 0 to MAX_VALUE.
 vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const std::size_t pixel_y,
-                 const double aspect, const Camera& camera, const vec3& L, const BVH& bvh, const settings& set) {
+                 const double aspect, const Camera& camera, const vec3& L, const BVH& bvh, const settings& set,
+                 const vec3& floor_center, const double model_diameter) {
     vec3 sum;
     aabb spread;
     std::size_t start = 0;
@@ -84,7 +95,7 @@ vec3 pixel_color(const std::vector<spot>& grid, const std::size_t pixel_x, const
         const double x_window = ((2.0 * (pixel_x + sp.x) / set.size_x) - 1.0) * aspect;
         const double y_window = -2.0 * (pixel_y + sp.y) / set.size_y + 1.0;
 
-        return ray_color(camera.get_ray(x_window, y_window), bvh, L);
+        return ray_color(camera.get_ray(x_window, y_window), bvh, L, floor_center, model_diameter);
     };
 
     // If the first few rays nearly agree, the pixel is probably plain, so more rays
@@ -128,13 +139,21 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    BVH bvh(triangles);
+    aabb model_box;
+
+    for (const Triangle& tri : triangles) {
+        model_box.grow(tri.box());
+    }
+
+    double model_diameter = std::max((model_box.hi - model_box.lo).x, (model_box.hi - model_box.lo).z);
+
+    double FLOOR_SIZE = 10.0 * model_diameter;
 
     // Scale x by this so pixels come out square.
     const double aspect = static_cast<double>(set.size_x) / set.size_y;
 
     if (!set.at_entered) {
-        set.at = 0.5 * (bvh.bounds().hi + bvh.bounds().lo);
+        set.at = 0.5 * (model_box.hi + model_box.lo);
     }
 
     if (set.at.x == set.from.x && set.at.y == set.from.y && set.at.z == set.from.z) {
@@ -145,8 +164,20 @@ int main(int argc, char* argv[]) {
     Camera camera(set.from, set.at, set.zoom);
 
     if (set.fit) {
-        camera.fit(bvh.bounds(), aspect);
+        camera.fit(model_box, aspect);
     }
+
+    vec3 floor_center(0.5 * (model_box.hi.x + model_box.lo.x), model_box.lo.y, 0.5 * (model_box.hi.z + model_box.lo.z));
+
+    triangles.emplace_back(floor_center + vec3(-1 * FLOOR_SIZE, 0.0, -1 * FLOOR_SIZE),
+                            floor_center + vec3(-1 * FLOOR_SIZE, 0.0, FLOOR_SIZE),
+                            floor_center + vec3(FLOOR_SIZE, 0, FLOOR_SIZE));
+
+    triangles.emplace_back(floor_center + vec3(FLOOR_SIZE, 0.0, FLOOR_SIZE),
+                        floor_center + vec3(FLOOR_SIZE, 0.0, -1 * FLOOR_SIZE),
+                        floor_center + vec3(-1 * FLOOR_SIZE, 0.0, -1 * FLOOR_SIZE));
+
+    BVH bvh(triangles);
 
     std::ofstream file(argv[2]);
 
@@ -176,7 +207,7 @@ int main(int argc, char* argv[]) {
             }
 
             for (std::size_t j = 0; j < set.size_x; j++) {
-                image[i * set.size_x + j] = pixel_color(grid, j, i, aspect, camera, set.light, bvh, set);
+                image[i * set.size_x + j] = pixel_color(grid, j, i, aspect, camera, set.light, bvh, set, floor_center, model_diameter);
             }
         }
     };
@@ -196,9 +227,9 @@ int main(int argc, char* argv[]) {
     for (std::size_t i = 0; i < set.size_y; i++) {
         for (std::size_t j = 0; j < set.size_x; j++) {
             vec3 color = image[i * set.size_x + j];
-            file << static_cast<int>(gamma(color.x)) << " "
-                 << static_cast<int>(gamma(color.y)) << " "
-                 << static_cast<int>(gamma(color.z)) << " ";
+            file << static_cast<int>(to_screen(color.x)) << " "
+                 << static_cast<int>(to_screen(color.y)) << " "
+                 << static_cast<int>(to_screen(color.z)) << " ";
         }
 
         file << "\n";
