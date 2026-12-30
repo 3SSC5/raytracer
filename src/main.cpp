@@ -35,6 +35,13 @@ constexpr double SKY_POWER = 2.0;
 constexpr std::size_t FIRST_RAYS = 4;
 constexpr double COLOR_TOLERANCE = 0.02;
 
+double gamma(const double channel) {
+    double scale = (1.0 / MAX_VALUE) * channel;
+    scale = std::pow(scale, 1.0 / 2.2);
+    return scale * MAX_VALUE;
+}
+
+
 // Colour seen along a ray, each channel from 0 to 1. L points towards the light.
 vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     hit_record record = bvh.hit(rayc);
@@ -59,7 +66,7 @@ vec3 ray_color(const ray& rayc, const BVH& bvh, const vec3& L) {
     // The ray hit nothing, so show the sky: white low down, blue higher up.
     double percentBlue = std::pow((rayc.dir().y + 1) / 2.0, SKY_POWER);
     vec3 white(1.0, 1.0, 1.0);
-    vec3 lightBlue(0.5, 0.7, 1.0);
+    vec3 lightBlue(pow(0.5, 2.2), pow(0.7, 2.2), 1.0);
 
     return ((1.0 - percentBlue) * white) + (percentBlue * lightBlue);
 }
@@ -189,9 +196,9 @@ int main(int argc, char* argv[]) {
     for (std::size_t i = 0; i < set.size_y; i++) {
         for (std::size_t j = 0; j < set.size_x; j++) {
             vec3 color = image[i * set.size_x + j];
-            file << static_cast<int>(color.x) << " "
-                 << static_cast<int>(color.y) << " "
-                 << static_cast<int>(color.z) << " ";
+            file << static_cast<int>(gamma(color.x)) << " "
+                 << static_cast<int>(gamma(color.y)) << " "
+                 << static_cast<int>(gamma(color.z)) << " ";
         }
 
         file << "\n";
