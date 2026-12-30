@@ -82,6 +82,11 @@ inline settings parse_settings(int argc, char* argv[]) {
             i += 4;
         }
         else if (option == "--light") {
+            vec3 light = read_vec3(i, argc, argv);
+            if (length(light) < 1e-9) {
+                std::cerr << "Light cannot be zero vector\n";
+                std::exit(1);
+            }
             output.light = normalize(read_vec3(i, argc, argv));
             i += 4;
         }

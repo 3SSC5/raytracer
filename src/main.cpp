@@ -6,6 +6,7 @@
 #include <iostream>
 #include <thread>
 #include <vector>
+#include <cstdlib>
 
 #include "aabb.hpp"
 #include "bvh.hpp"
@@ -127,6 +128,11 @@ int main(int argc, char* argv[]) {
 
     if (!set.at_entered) {
         set.at = 0.5 * (bvh.bounds().hi + bvh.bounds().lo);
+    }
+
+    if (set.at.x == set.from.x && set.at.y == set.from.y && set.at.z == set.from.z) {
+        std::cerr << "--at cannot be the same as --from.\n";
+        return 1;
     }
 
     Camera camera(set.from, set.at, set.zoom);

@@ -22,6 +22,13 @@ class Camera {
         vec3 up;
         double zoom;
 
+        static vec3 choose_up(const vec3& forward) {
+            if (std::fabs(forward.y) > 0.999) {
+                return vec3(0, 0, -1);
+            }
+
+            return vec3(0, 1, 0);
+        }
     public:
         // Builds three directions at right angles: forward, right and up. Right comes from
         // crossing forward with the world's up (0, 1, 0). Looking straight up or down makes
@@ -29,7 +36,7 @@ class Camera {
         Camera(const vec3& pos, const vec3& target, const double z)
             : position {pos},
               forward {normalize(target - pos)},
-              right {normalize(cross(forward, vec3(0.0, 1.0, 0.0)))},
+              right {normalize(cross(forward, choose_up(forward)))},
               up {cross(right, forward)},
               zoom {z} {}
 
