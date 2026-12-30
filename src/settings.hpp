@@ -87,7 +87,7 @@ inline settings parse_settings(int argc, char* argv[]) {
                 std::cerr << "Light cannot be zero vector\n";
                 std::exit(1);
             }
-            output.light = normalize(read_vec3(i, argc, argv));
+            output.light = normalize(light);
             i += 4;
         }
         else if (option == "--samples") {
