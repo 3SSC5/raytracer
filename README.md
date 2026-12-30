@@ -4,7 +4,7 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ![A teapot on a stepped stand, rendered by this ray tracer](docs/teapot.png)
 
-*2,920 triangles, 16 rays per pixel, plus shadow rays.*
+*2,920 triangles, up to 64 rays per pixel, plus shadow rays.*
 
 ## Features
 
@@ -13,7 +13,8 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 - **Ray-triangle intersection** using a plane test and barycentric coordinates
 - **A bounding volume hierarchy (BVH)**, so each ray skips almost all of the triangles
 - **Multithreading**, with every core rendering rows at once
-- **Antialiasing** with 16 rays per pixel, spread out using stratified sampling
+- **Antialiasing** with up to 16 rays per pixel by default, spread out using stratified sampling
+- **Adaptive sampling**, which stops after 4 rays where the image is plain
 - **Diffuse (Lambertian) shading** from a directional light, with a little ambient light
 - **Smooth shading**, by blending the normals at a triangle's corners
 - **Shadows**, using a second ray from each hit point towards the light
@@ -23,9 +24,20 @@ A ray tracer written from scratch in C++17. It loads 3D models from OBJ files an
 
 ## Performance
 
-All renders are of the same teapot (2,920 triangles) at 2560 × 1600, seen from an earlier, fixed camera position.
+All renders are of the same teapot (2,920 triangles) at 2560 × 1600.
 
-**Multithreading:** the full render, with 16 rays per pixel, shadows and smooth shading, on an AMD Ryzen 7 250 (8 cores, 16 threads):
+**Adaptive sampling:** the view above with default settings, on an AMD Ryzen 7 250 (8 cores, 16 threads):
+
+| Version | Time |
+|---|---|
+| Always 16 rays per pixel | 6.3 s |
+| Adaptive | 2.1 s |
+
+That's **3 times faster**. Most pixels are plain, so they only need 4 rays.
+
+The two tables below were measured earlier, from a different camera position.
+
+**Multithreading:** 16 rays per pixel, with shadows and smooth shading but not adaptive sampling, on the same Ryzen 7 250:
 
 | Threads | Time |
 |---|---|
@@ -73,18 +85,18 @@ By default, the camera centres the model and zooms to fit it. Options go after t
 | `--at X Y Z` | Point to look at | middle of the model |
 | `--zoom N` | Zoom level | fits the model |
 | `--light X Y Z` | Direction towards the light | `3 4 2` |
-| `--samples N` | N × N rays per pixel | `4` |
+| `--samples N` | Up to N × N rays per pixel | `4` |
 | `--threads N` | Number of threads | all of them |
 
 The picture at the top was made with:
 
 ```bash
-./build/raytracer models/teapot_smooth.obj teapot.ppm --size 2560 1600 --from 6 4 10
+./build/raytracer models/teapot_smooth.obj teapot.ppm --size 2560 1600 --from 6 4 10 --samples 8
 ```
 
 ## How it works
 
-For every pixel, 16 rays `P(t) = O + tD` go from the camera through different spots in that pixel. Their colours are averaged, which smooths out jagged edges. That's the default, and `--samples` changes it.
+For every pixel, up to 16 rays `P(t) = O + tD` go from the camera through different spots in that pixel. Their colours are averaged, which smooths out jagged edges. That's the default, and `--samples` changes it.
 
 1. **Skip what can't be hit.** The triangles are sorted into a tree of boxes. If a ray misses a box, everything inside it is skipped.
 2. **Find the plane.** Each triangle lies on a plane with normal `N`, the cross product of two of its edges. The ray meets that plane at `t = ((A - O) · N) / (D · N)`.
@@ -92,6 +104,10 @@ For every pixel, 16 rays `P(t) = O + tD` go from the camera through different sp
 4. **Keep the closest.** The smallest positive `t` is the surface you see.
 5. **Check for shadow.** A second ray goes from the hit point towards the light. If it hits anything, the point is in shadow.
 6. **Shade it.** If the model has corner normals, they're blended using the barycentric weights, so curved surfaces look smooth. Lit points get `0.1 + 0.9 * max(0, N · L)`, where `L` points towards the light. Points in shadow only get the 0.1 of ambient light. Rays that hit nothing return the sky.
+
+### Adaptive sampling
+
+The first 4 rays go through the corners of the pixel. If their colours nearly match, the pixel is probably plain, so it stops there. If not, there's likely an edge, so it fires the rest. An edge that crosses a pixel separates its corners, which is why those 4 are tested first.
 
 ### Aiming the camera
 
@@ -114,6 +130,7 @@ Each box is split in two by sorting its triangles along its longest side and cut
 | `src/objLoader.hpp` | OBJ file loading |
 | `src/camera.hpp` | Aiming, zooming and making rays |
 | `src/settings.hpp` | Command-line options |
+| `src/parse.hpp` | Reading numbers safely |
 | `src/main.cpp` | Shading, threads and image output |
 | `sdl-render/viewer.cpp` | PPM viewer |
 | `models/` | Sample models |
@@ -128,4 +145,6 @@ Each box is split in two by sorting its triangles along its longest side and cut
 - [x] Smooth shading
 - [x] Multithreading
 - [x] A camera that can be aimed
-- [ ] Adaptive sampling, to use fewer rays where the image is plain
+- [x] Adaptive sampling
+
+Ideas for later: soft shadows, light from the sky, reflections, gamma correction and PNG output.
